@@ -303,7 +303,11 @@ function drawRentals(list=filteredRentals()){
     }).addTo(rentG);
   }
 }
+const playSwitch=byId('showPlaygrounds');
+playSwitch.onclick=()=>cb('playgrounds').click();
 function renderFamily(){
+  playSwitch.hidden=currentCity!=='christchurch';
+  playSwitch.setAttribute('aria-pressed',String(cb('playgrounds').checked));
   familyG.clearLayers();
   for(const [k,data] of Object.entries(familyData)){
     if(!cb(k).checked)continue;
