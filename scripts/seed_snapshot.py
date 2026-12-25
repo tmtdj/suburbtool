@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import sys
 import urllib.request
+from fetch_agency_rentals import street_query
 from urllib.error import URLError
 
 snapshot = Path("js/rentals.js")
@@ -14,7 +15,10 @@ text = snapshot.read_text()
 if "--check" in sys.argv:
     if len(read(text, "RENTALS")) < 0.6 * int(Path("data/previous").read_text()):
         sys.exit("Unexpected coverage loss. Keeping previous deployment.")
-    if sum(bool(n) for n in read(text, "RENTAL_SOURCES").values()) < 6:
+    sources = read(text, "RENTAL_SOURCES")
+    if not sources.get("Harcourts Christchurch") or not sources.get("Chch Rentals"):
+        sys.exit("A major catalogue failed. Keeping previous deployment.")
+    if sum(bool(n) for n in sources.values()) < 9:
         sys.exit("Too few sources responded. Keeping previous deployment.")
 else:
     try:
@@ -28,6 +32,6 @@ else:
     rows = read(text, "RENTALS")
     Path("data").mkdir(exist_ok=True)
     Path("data/previous").write_text(str(len(rows)))
-    cache = {p["ad"]+"|christchurch":dict(ll=[p["lat"],p["lon"]],acc=p["acc"]) for p in rows
+    cache = {street_query(p["ad"],"christchurch")+"|christchurch":dict(ll=[p["lat"],p["lon"]],acc=p["acc"]) for p in rows
              if p["acc"] in ("Address","Suburb","Street")}
     Path("data/geocache.json").write_text(json.dumps(cache))

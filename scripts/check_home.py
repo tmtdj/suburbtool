@@ -57,5 +57,18 @@ with sync_playwright() as pw:
     assert ev("weight('price')===2&&weight('deprivation')===10")
     ev("searchHomes('reset');dashboard.setLayers(['price','deprivation','playgrounds']);dashboard.setYear(2018);dashboard.setYear(2023)")
     assert ev("dashboard.getPois('playgrounds').length>100&&familyG.getLayers().length>0")
+    ev("searchHomes('reset');searchHomes('furnished rentals')")
+    assert ev("filteredRentals().length && filteredRentals().every(p=>p.starting)")
+    p.select_option('#rentType','standard')
+    assert ev("filteredRentals().length && filteredRentals().every(p=>!p.starting)")
+    assert ev("new URL(dashboard.getShareUrl()).searchParams.get('rentType')==='standard'")
+    print('rentals / furnished / other',ev('[allHomes().length,allHomes().filter(p=>p.starting).length,filteredRentals().length]'))
+    from agent_search import PUBLIC,find_homes
+    spec=dict(weights={"deprivation":10,"price":2},available_only=True,min_beds=3,max_rent=700,near="playgrounds")
+    r=find_homes(**spec)
+    p.goto(r["map_url"].replace(PUBLIC,base),wait_until='domcontentloaded')
+    assert ev("filteredRentals().length")==r["matching_listings"]
+    assert ev("ranking.slice(0,10).map(s=>s.name)")==[s["name"] for s in r["suburbs"]]
+    print('Agent and map agree',r['matching_listings'],r['suburbs'][0]['name'])
     assert not errors,errors
     browser.close()

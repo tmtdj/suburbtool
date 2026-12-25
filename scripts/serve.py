@@ -78,7 +78,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             import dashboard_data as dd
             if path == "/api/context":
                 # Start here: layers, units, which direction is good, caveats.
-                return self._json(200, dd.context())
+                from agent_search import SCHEMA
+                return self._json(200, dict(dd.context(),find_homes=SCHEMA))
             if path == "/api/suburbs":
                 return self._json(200, {"city": city, "suburbs": dd.suburbs(city)})
             if path == "/api/ranges":
@@ -94,7 +95,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return self._json(404, {"ok": False, "error": "no such endpoint",
                                 "endpoints": ["/api/context", "/api/suburbs",
                                               "/api/ranges", "/api/rentals",
-                                              "/api/pois", "/api/refresh (POST)",
+                                              "/api/pois", "/api/find_homes (POST)", "/api/refresh (POST)",
                                               "/api/show (POST)"]})
 
     def do_POST(self):
@@ -102,6 +103,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if origin and origin != "http://" + self.headers.get("Host", ""):
             return self._json(403, {"error":"Use the dashboard directly"})
+        if path == "/api/find_homes":
+            from agent_search import find_homes
+            try:
+                size = int(self.headers.get("Content-Length",0))
+                if not 0 < size <= 16384:
+                    raise ValueError("Provide a JSON object up to 16 KiB")
+                args = json.loads(self.rfile.read(size))
+                if not isinstance(args,dict):
+                    raise ValueError("A JSON object is required")
+                return self._json(200,find_homes(**args))
+            except (TypeError,ValueError) as error:
+                return self._json(400,{"error":str(error)})
         if path == "/api/show":
             if not ipaddress.ip_address(self.client_address[0]).is_loopback:
                 return self._json(403, {"error":"Desktop only"})

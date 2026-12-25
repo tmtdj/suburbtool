@@ -23,3 +23,7 @@
 !/scripts/serve.py
 !/scripts/dashboard_data.py
 !/README.md
+!/scripts/test_listing_sources.py
+!/llms.txt
+!/scripts/mcp_server.py
+!/scripts/agent_search.py

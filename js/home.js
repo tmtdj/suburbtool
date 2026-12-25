@@ -79,7 +79,7 @@ function resetCityControls(){
   byId('suburbInfo').hidden=true;
   clearFocus();
   byId('available').checked=false;byId('onlySaved').checked=false;
-  byId('near').value='';
+  byId('near').value='';byId('rentType').value='';
   expanded=false;
 }
 const matchesByHome=new WeakMap();
@@ -93,6 +93,8 @@ function areaOf(p){
 }
 const approximate=p=>!['Address','Agency pin'].includes(p.acc);
 function eligible(p){
+  const type=byId('rentType').value;
+  if(type && (type==='furnished')!==Boolean(p.starting))return false;
   const max=+byId('budget').value, distance=+byId('near').value;
   if((max>0&&!(p.rent>0&&p.rent<=max))||(minBeds()&&!(p.bed>=minBeds()))||(+byId('baths').value&&!(p.bath>=+byId('baths').value)))return false;
   return !distance||(!approximate(p)&&(placesData[byId('nearWhat').value][currentCity]||[]).some(t=>map.distance([p.lat,p.lon],[t.lat,t.lon])<=distance));
@@ -203,7 +205,7 @@ document.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>{
   tab(el.dataset.tab);
 });
 function homeMarkup(p){
-  return '<b>'+(p.rent?'$'+esc(p.rent)+'/wk':'Rent unknown')+' · '+(p.bed??'?')+' bed · '+(p.bath??'?')+' bath</b><small>'+esc(p.ad||p.t)+(approximate(p)?' · approx.':'')+'</small>';
+  return '<b>'+(p.starting&&p.rent?'From ':'')+(p.rent?'$'+esc(p.rent)+'/wk':'Rent unknown')+' · '+(p.bed??'?')+' bed · '+(p.bath??'?')+' bath</b><small>'+esc(p.ad||p.t)+(p.starting?' · Furnished':'')+(approximate(p)?' · approx.':'')+'</small>';
 }
 function homeRow(p){
   const row=document.createElement('div');
@@ -253,6 +255,10 @@ function updateRentStatus(){
   }
   one('#sources small').textContent=(counts.length?'Before removing duplicates and out-of-area listings: '+counts.map(([name,n])=>name+' '+n).join(', '):[...new Set(all.map(p=>p.agency))].join(', '))+
     '. Counts use agency suburb names first, then map boundaries. Missing values are excluded from active filters. Check availability with each agency.';
+  const catalogue=all.filter(p=>p.starting).length;
+  byId('rentType').closest('label').hidden=!catalogue;
+  byId('rentType').options[2].text='Furnished catalogue ('+catalogue+')';
+  if(catalogue)one('#sources small').textContent+=' Chch Rentals offers furnished accommodation at starting prices. Confirm the term, weekly price and availability. Other agencies may also have furnished homes.';
   listHomes(rows,focusAreas.join(', ')||(groupUrls.length?'Map group':byId('onlySaved').checked?'Shortlisted areas':'Matching rentals'));
   if(focusAreas.length||groupUrls.length){
     const back=document.createElement('button');back.textContent='Show all matching suburbs';
@@ -272,7 +278,7 @@ function clusters(list,size){
 function drawRentals(list=filteredRentals()){
   for(const group of clusters(list,55)){
     const p=group[0], multi=group.length>1;
-    const icon=L.divIcon({className:multi?'rent-pin group':'rent-pin',html:multi?group.length+' homes':'$'+(p.rent||'?'),iconSize:[multi?62:46,25]});
+    const icon=L.divIcon({className:multi?'rent-pin group':'rent-pin',html:multi?group.length+' homes':(p.rent?'$'+p.rent+(p.starting?'+':''):'?'),iconSize:[multi?62:46,25]});
     L.marker([p.lat,p.lon],{icon,zIndexOffset:1000,title:multi?'View rentals':p.ad}).on('click',()=>{
       if(!multi){hideSheet();popupHome(p)}
       else openHomes([],group);
@@ -295,7 +301,7 @@ function renderFamily(){
 function labelZoom(){byId('map').classList.toggle('quiet',map.getZoom()<13)}
 labelZoom();
 map.on('zoomend',()=>{labelZoom();renderFamily();rentG.clearLayers();if(byId('cbRent').checked)drawRentals()});
-const rentalControls=['minBeds','budget','baths','onlySaved','near','nearWhat'];
+const rentalControls=['rentType','minBeds','budget','baths','onlySaved','near','nearWhat'];
 for(const id of rentalControls)byId(id).onchange=()=>{
   if(id==='onlySaved')clearFocus();
   byId('cbRent').checked=true;

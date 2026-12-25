@@ -24,19 +24,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: pip install lxml
+      - run: python scripts/test_listing_sources.py
       - name: Keep the newest published snapshot and reuse geocodes
         run: python3 scripts/seed_snapshot.py
       - name: Fetch Christchurch rentals
         if: github.event_name != 'push'
         run: |
-          pip install lxml playwright
+          pip install playwright
           python -m playwright install --with-deps chromium
           python -u scripts/fetch_agency_rentals.py christchurch
           python scripts/seed_snapshot.py --check
       - name: Prepare dashboard files only
         run: |
           mkdir -p public/js
-          cp index.html home.css public/
+          cp index.html home.css llms.txt public/
+          python scripts/agent_search.py --export public/api
           cp js/*.js public/js/
       - uses: actions/upload-pages-artifact@v3
         with:

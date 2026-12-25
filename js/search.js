@@ -69,7 +69,7 @@ function searchHomes(raw){
   const max=q.match(/(?:under|below|up to|max(?:imum)?(?: of)?|budget(?: of)?|less than|no more than)\s*\$?\s*(\d{2,5})/)||q.match(/\$(\d{3,4})\s*(?:per week|a week|weekly|\/wk|or less)/);
   const names=S.filter(s=>q.includes(s.name.toLowerCase())).filter(s=>!S.some(t=>t!==s&&t.name.includes(s.name)&&q.includes(t.name.toLowerCase())));
   const saved=/short ?list|favou?rites|saved/.test(q);
-  const wantRental=beds||baths||max||/rent(al)?s?|homes?|houses?|properties/.test(q);
+  const wantRental=beds||baths||max||/\bfurnished\b/.test(q)||/rent(al)?s?|homes?|houses?|properties/.test(q);
   const keys=Object.keys(phrases).filter(k=>phrases[k].test(q));
   const priorities=keys.filter(k=>fields[k]), nearby=keys.find(k=>placesData[k]);
   const near=nearby&&/near|close to|within|walking distance/.test(q);
@@ -92,6 +92,8 @@ function searchHomes(raw){
     if(/with (matching )?rentals|available rentals/.test(q))byId('available').checked=true;
     byId('minBeds').value=beds?beds[1]:0;byId('baths').value=baths?baths[1]:0;byId('budget').value=max?max[1]:'';
     byId('onlySaved').checked=saved;
+    byId('rentType').value=/\bfurnished\b/.test(q)&&currentCity==='christchurch'?'furnished':'';
+    if(byId('rentType').value)report.push('Chch Rentals furnished catalogue');
     byId('near').value='';
     if(near){
       const d=q.match(/(\d+(?:\.\d+)?)\s*(km|kilometres?|m|metres?)\b/);

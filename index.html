@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="alternate" type="application/json" title="Agent context" href="api/context.json">
 <title>SuburbTool · Find a home</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -257,6 +258,11 @@ header h1 span{color:#6c9fff}
         </select></label>
       <label class="rb">Max $/wk <input type="number" inputmode="numeric" id="budget" min="0" placeholder="Any"></label>
       <label class="rb">Baths <select id="baths"><option value="0">Any</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select></label>
+      <label class="rb">Listings <select id="rentType">
+        <option value="">All</option>
+        <option value="standard">Exclude furnished catalogue</option>
+        <option value="furnished">Furnished catalogue</option>
+      </select></label>
       <label class="rb"><input type="checkbox" id="onlySaved"> Shortlisted suburbs only</label>
       <label class="rb">Within <select id="near"><option value="">Any distance</option><option value="500">500 m</option><option value="1000">1 km</option><option value="2000">2 km</option></select> of <select id="nearWhat"><option value="playgrounds">playgrounds</option><option value="libraries">libraries</option><option value="activities">activities</option><option value="towers">towers</option><option value="churches">churches</option><option value="montessori">Montessori</option></select></label>
       <div class="rs" id="rentStatus" role="status">&mdash;</div>

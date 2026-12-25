@@ -15,3 +15,17 @@ Favourites are stored in the browser. Shared links can contain suburb names, sel
 Run `python3 scripts/serve.py` for the local web app. Use `python3 scripts/check_home.py` with Playwright, WebKit and Chromium installed to exercise the UI. Rental refresh requires lxml and Playwright Chromium.
 
 GitHub Pages publishes on push. The [workflow](https://github.com/tmtdj/suburbtool/actions/workflows/pages.yml) also attempts a daily Christchurch refresh at 17:17 UTC and supports Run workflow. A failed refresh leaves the previous deployment available. Check the timestamp in Rentals.
+
+## Agent access
+
+Start with [llms.txt](https://tmtdj.github.io/suburbtool/llms.txt) and [JSON context](https://tmtdj.github.io/suburbtool/api/context.json). Static JSON files are regenerated with each deployment. The local tools read the files in your checkout, so check the snapshot date. An agent using the public JSON gets the deployed version.
+
+For local MCP, set the command to `python3` and the argument to the absolute path of `scripts/mcp_server.py`. Restart the client after updating. Call `get_context`, then `find_homes`. For example, from the project directory you can use the same search directly.
+
+```sh
+python3 scripts/agent_search.py '{"weights":{"price":2,"deprivation":10},"min_beds":3,"max_rent":700,"near":"playgrounds","metres":1000,"available_only":true}'
+```
+
+With the local server running, POST the same JSON to `http://localhost:8000/api/find_homes`. The output contains ranked suburbs, full match counts, a bounded sample of listings, agency URLs and configured public map links. Supply `suburbs` as a list of names to compare a shortlist. Set `per_suburb` to 0 for counts only. No private local favourites are read.
+
+Harcourts regional listings are matched against office feeds by ID. The Chch Rentals furnished catalogue uses advertised starting prices. Use `catalogue: "standard"` to exclude that catalogue. Individual listings from other agencies may be furnished as well.

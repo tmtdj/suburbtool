@@ -103,6 +103,7 @@ def _html():
 def suburbs(city="christchurch", drop_geometry=True):
     """All suburb records for a city. Geometry is dropped by default - it is
     ~95% of the payload and agents almost never want it."""
+    _html()  # Invalidate cached records when the dashboard changes.
     key = f"suburbs:{city}:{drop_geometry}"
     if key in _cache:
         return _cache[key]
@@ -201,7 +202,7 @@ def context():
             "how": "Each metric is min-max normalised across the current city, "
                    "flipped where lower_is_better, then combined as a weighted "
                    "mean and scaled 0-100.",
-            "weights": "Set by the sliders in the UI; equal weighting is not the default.",
+            "weights": "Default is price 5 and deprivation 5. Only selected metrics contribute.",
         },
         "caveats": [
             "School decile is the frozen 2014 value - deciles were replaced by "
@@ -212,7 +213,7 @@ def context():
             "multipliers to 2023 values, not measured per suburb.",
             "22 Christchurch suburbs have estimated price data (hatched on the map).",
             "Rental listings cover selected agency sites only, not the whole market, and "
-            "exclude Trade Me.",
+            "do not include a direct Trade Me feed. Some agency links point to Trade Me.",
         ],
         "sources": {
             "census": "Stats NZ 2023 Census",

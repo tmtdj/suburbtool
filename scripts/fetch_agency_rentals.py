@@ -83,6 +83,16 @@ PW_QUINOVIC = """() => {
 }"""
 
 AGENCIES = [
+    dict(name="Harcourts Christchurch", city="christchurch", platform="cloudhi",
+         base="https://harcourts.net", path="/nz/office/christchurch/listings/rent?listing-category=residential"),
+    dict(name="Braziers", city="christchurch", platform="map", base="https://braziers.co.nz",
+         path="/for-renters/properties-for-rent/"),
+    dict(name="Rent Right", city="christchurch", platform="map", base="https://rentright.co.nz",
+         path="/search-rentals/"),
+    dict(name="Chch Rentals", city="christchurch", platform="furnished", base="https://chchrentals.co.nz",
+         path="/our-christchurch-rentals/all-rental-list/"),
+    dict(name="Morris & Co", city="christchurch", platform="ray", base="https://canterburypm.co.nz",
+         path="/properties/residential-for-rent"),
     dict(name="Rentworks", city="christchurch", platform="local", base="https://www.rentworks.nz", path="/for-rent"),
     dict(name="Whittle Knight", city="christchurch", platform="local", base="https://whittleknight.co.nz",
          path="/christchurch-properties-for-rent/rental-properties-christchurch/"),
@@ -129,8 +139,7 @@ AGENCIES = [
     #   holmwood.co.nz             - 403s every request including the homepage
     #   raywhite.co.nz             - /rent/ renders no listings even with JS
     #   bayleys.co.nz              - no residential rental section found
-    #   harcourts.co.nz (national) - filters client-side, always returns the
-    #                                national first page regardless of location
+    #   Harcourts regional coverage uses the Christchurch office search above.
 ]
 
 # Listings outside this box are dropped: agencies cover wider regions than the
@@ -150,7 +159,7 @@ MAX_PAGES = 35
 
 def fetch(url):
     # Some macOS system Python builds use an older TLS stack than system curl.
-    if urllib.parse.urlsplit(url).hostname == "whittleknight.co.nz":
+    if urllib.parse.urlsplit(url).hostname in {"whittleknight.co.nz", "harcourts.net", "chchrentals.co.nz", "braziers.co.nz", "rentright.co.nz", "canterburypm.co.nz"}:
         return subprocess.check_output(["curl", "-fsSL", "--max-time", "40", "-A", UA, url],
                                        text=True, errors="replace")
     req = urllib.request.Request(url, headers={"User-Agent": UA,
@@ -164,7 +173,7 @@ def parse_cloudhi(html, base):
     doc = lxml.html.fromstring(html)
     out = []
     for body in doc.xpath("//div[contains(@class,'card-body')]"):
-        links = body.xpath(".//a[starts-with(@href,'/listing/')]")
+        links = body.xpath(".//a[contains(@href,'/listing/')]")
         if not links:
             continue
         href = links[0].get("href")
@@ -215,9 +224,11 @@ def parse_cloudhi(html, base):
             parts.pop()
         sub = parts[-1] if parts else addr.strip()
         addr_clean = ", ".join(parts) if parts else addr
+        if len(parts)==1 and sub.endswith(" NZ"):
+            sub = addr_clean = sub[:-3]
 
         out.append({
-            "id": re.sub(r"^/listing/", "", href).split("-")[0],
+            "id": href.split("/listing/")[-1].split("-")[0],
             "t": title or addr_clean,
             "ad": addr_clean,
             "sub": sub,
@@ -393,8 +404,118 @@ def scrape_playwright(agency, browser):
     return listings
 
 
+def merge_listings(rows):
+    """Match syndicated IDs, then street + rent. Never combine units just by suburb."""
+    seen, result = set(), []
+    for row in sorted(rows, key=lambda x: (x.get("acc") not in ("Address", "Agency pin"),
+                                           x["agency"] == "Harcourts Christchurch", x["agency"])):
+        keys = {("url",row["url"])}
+        if row["agency"].startswith("Harcourts") and re.fullmatch(r"r\d+",row["id"],re.I):
+            keys.add(("harcourts",row["id"].lower()))
+        if row["agency"].startswith("Ray White") or row["agency"] in ("Metro Property Management","Morris & Co"):
+            keys.add(("ray",row["id"]))
+        if re.search(r"\d",row["ad"]) and row.get("rent"):
+            address = re.sub(r"[^a-z0-9/]", "", row["ad"].lower())
+            keys.add(("address",address,row["rent"]))
+        if seen.isdisjoint(keys):
+            result.append(row)
+        seen.update(keys)
+    return result
+
+
+def map_json(html, variable):
+    match = re.search(r"\bvar\s+"+variable+r"\s*=\s*(?=\[)",html)
+    return json.JSONDecoder().raw_decode(html[match.end():])[0] if match else []
+
+
+def add_pin(row, lat, lng):
+    if not lat or not lng:
+        return
+    lat, lng = float(lat), float(lng)
+    # Some feeds use the centre of NZ or an overseas default for missing pins.
+    if not (-48 < lat < -33 and 165 < lng < 179) or (abs(lat+40.900557)<0.001 and abs(lng-174.885971)<0.001):
+        return
+    row.update(lat=lat,lon=lng,acc="Agency pin" if re.search(r"\d",row["ad"]) else "Suburb")
+
+
+def field(card, name):
+    return " ".join(card.xpath('.//*[contains(concat(" ",normalize-space(@class)," "),$cls)]//text()',
+                               cls=" "+name+" ")).strip().strip(",")
+
+
+def property_row(agency, link, address, sub, price, beds, baths, photo, ref):
+    if sub in ("City Centre","City Central","City Centre (Christchurch City)","Central City"):
+        sub="Christchurch Central"
+    match = re.search(r"\$\s*([0-9,]+)",price)
+    return dict(agency=agency["name"], id=ref, url=link, ad=address or sub, sub=sub, t=address or sub,
+                rent=int(match[1].replace(",","")) if match else None,
+                bed=int(beds) if beds.isdigit() else None,
+                bath=float(baths) if re.fullmatch(r"\d+(?:\.\d+)?",baths) else None,
+                m2=None, park=None, img=photo, pt="", **{"from":""})
+
+
+def map_listings(agency):
+    """Join card details to the location pins published alongside them."""
+    html = fetch(agency["base"]+agency["path"])
+    pins = {m["url"]:m for m in map_json(html,"propertiesMapData")}
+    rows = []
+    for card in lxml.html.fromstring(html).xpath('//article[contains(@class,"rh_list_card")]'):
+        link=next((x for x in card.xpath(".//a/@href") if x in pins),None)
+        if not link or field(card,"status")!="For Rent":
+            continue
+        pin=pins[link]
+        addr=field(card,"listing-address").split(",")
+        sub=addr[1].strip() if len(addr)>1 else field(card,"rh_list_card__location")
+        labels=dict(zip(card.xpath('.//*[@class="rh_meta_titles"]/text()'),
+                        card.xpath('.//*[@class="figure"]/text()')))
+        row=property_row(agency,link,", ".join(v.strip() for v in addr[:2]),sub,pin["price"],labels.get("Bedrooms",""),
+                         labels.get("Bathrooms",""),pin["thumb"],agency["name"]+str(pin["id"]))
+        add_pin(row,pin["lat"],pin["lng"])
+        rows.append(row)
+    return rows
+
+
+def furnished_listings(agency):
+    """The map provides coordinates but the paginated cards give starting rents."""
+    html=fetch(agency["base"]+"/our-christchurch-rentals/property-map/")
+    pins={key:(lat,lon) for key,lat,lon in re.findall(
+        r"myGmap\.addFeaturedMarker\('(\d+)', .*?, '([-\d.]*)', '([-\d.]*)', ",html)}
+    url=agency["base"]+agency["path"]
+    rows={}
+    pages=None
+    for page in range(1,MAX_PAGES+1):
+        doc=lxml.html.fromstring(fetch(url))
+        if page==1:
+            count=re.search(r"Page 1 of (\d+)"," ".join(doc.xpath("//text()[not(ancestor::script or ancestor::style)]")))
+            pages=int(count[1]) if count else None
+        for card in doc.xpath('//div[contains(@class,"epl-listing-post") and contains(@class,"epl-status-current")]'):
+            ref=card.get("id").split("-")[-1]
+            link=card.xpath(".//a/@href")[0]
+            sub=field(card,"item-suburb")
+            if not sub:
+                # The heading can supply a locality even when the address omits it.
+                title=next(iter(card.xpath(".//a/text()[contains(.,'bedroom')]")),"")
+                sub=title.partition(",")[0].strip()
+            street=field(card,"item-street")
+            row=property_row(agency,link,", ".join(filter(None,[street,sub])),sub,field(card,"price"),
+                             field(card,"beds"),field(card,"bath"),next(iter(card.xpath(".//img/@src")),""),"chch"+ref)
+            row.update(pt="Furnished",starting=True)
+            if ref in pins:
+                add_pin(row,*pins[ref])
+            rows[link]=row
+        prefix=agency["base"]+agency["path"]+f"page/{page+1}/"
+        url=next((u for u in doc.xpath("//a/@href") if u.startswith(prefix)),None)
+        if not url:
+            break
+        time.sleep(PAGE_DELAY)
+    if pages and page<pages:
+        raise ValueError(f"Chch Rentals pagination stopped on page {page} of {pages}")
+    return list(rows.values())
+
+
 def scrape(agency):
     listings, seen_urls = [], set()
+    expected = None
     url = agency["base"] + agency["path"]
     page = 1
     while page <= MAX_PAGES:
@@ -404,7 +525,17 @@ def scrape(agency):
         except urllib.error.HTTPError as e:
             print(f"    HTTP {e.code}, stopping")
             break
+        if page == 1:
+            heading = " ".join(" ".join(lxml.html.fromstring(html).xpath("//text()[not(ancestor::script or ancestor::style)]")).split())
+            match = re.search(r"([0-9,]+) properties found",heading,re.I)
+            expected = int(match[1].replace(",","")) if match else None
         batch = parse_cloudhi(html, agency["base"])
+        markers = {x["url"].split("/listing/")[-1].split("-")[0]:x
+                   for x in map_json(html, "mapItemSearchResultsJSON")}
+        for row in batch:
+            pin = markers.get(row["id"])
+            if pin:
+                add_pin(row, pin["lat"], pin["lng"])
         fresh = [b for b in batch if b["url"] not in seen_urls]
         for b in fresh:
             seen_urls.add(b["url"])
@@ -418,6 +549,10 @@ def scrape(agency):
             break
         url, page = nxt[0], page + 1
         time.sleep(PAGE_DELAY)
+    if expected and len(listings) < expected:
+        print(f"    incomplete: found {len(listings)} of {expected} advertised results")
+        if len(listings) < expected * .9:
+            raise ValueError(f"{agency['name']} pagination incomplete")
     for l in listings:
         l["agency"] = agency["name"]
     return listings
@@ -456,6 +591,15 @@ def _nominatim(q):
             print(f"    geocode {'retry' if not attempt else 'failed'} for {q}: {e}")
             time.sleep(GEO_DELAY * 2)
     return None, True
+
+
+def street_query(addr, city):
+    """Normalise Christchurch aliases and resolve the building, not a unit number."""
+    if city == "christchurch":
+        addr = re.sub(r", (?:City Centre(?: \(Christchurch City\))?|City Central|Central City)$",
+                      ", Christchurch Central", addr, flags=re.I)
+        addr = re.sub(r"^[A-Za-z0-9]+/(?=\d)", "", addr)
+    return addr
 
 
 def geocode(addr, city, cache):
@@ -582,7 +726,7 @@ def main():
     for a in [x for x in agencies if x["platform"] != "playwright"]:
         print(f"Scraping {a['name']}...")
         try:
-            rows = {"local": local_listings, "ray": ray_listings, "cloudhi": scrape, "wpsight": scrape_paged}[a["platform"]](a)
+            rows = {"map": map_listings, "furnished": furnished_listings, "local": local_listings, "ray": ray_listings, "cloudhi": scrape, "wpsight": scrape_paged}[a["platform"]](a)
         except Exception as exc:
             print("    failed:", exc)
             rows = []
@@ -610,16 +754,17 @@ def main():
     cache = load_cache()
     new_lookups = 0
     for city, rows in by_city.items():
-        need = [r for r in rows if not r.get("lat") and f"{r['ad']}|{city}" not in cache]
+        need = [r for r in rows if not r.get("lat") and f"{street_query(r['ad'], city)}|{city}" not in cache]
         if need:
             print(f"Geocoding {len(need)} new addresses "
                   f"(~{int(len(need) * GEO_DELAY)}s)...")
         for r in rows:
             if r.get("lat") and r.get("lon"):
                 continue
-            if f"{r['ad']}|{city}" not in cache:
+            query = street_query(r["ad"], city)
+            if f"{query}|{city}" not in cache:
                 new_lookups += 1
-            hit = geocode(r["ad"], city, cache)
+            hit = geocode(query, city, cache)
             if hit:
                 r["lat"], r["lon"] = hit["ll"]
                 r["acc"] = hit["acc"]
@@ -636,15 +781,7 @@ def main():
         outside = [r for r in good if r not in in_area]
 
         # The same property can appear under two offices of the same brand.
-        seen, deduped = set(), []
-        for r in sorted(in_area, key=lambda r: r["agency"]):
-            k = (re.sub(r"[^a-z0-9]", "", r["ad"].lower()), r["rent"])
-            if not re.search(r"\d",r["ad"]):
-                k = r["url"]
-            if k in seen:
-                continue
-            seen.add(k)
-            deduped.append(r)
+        deduped = merge_listings(in_area)
         dupes = len(in_area) - len(deduped)
 
         out[city] = sorted(deduped, key=lambda r: (r["sub"], r["rent"] or 0))
@@ -688,8 +825,15 @@ def main():
     for city, report in reports.items():
         if any(a["city"] == city and a not in agencies for a in AGENCIES):
             other = [r for r in listings[city] if r.get("agency") not in report]
-            used = {r["url"] for r in other}
-            out[city] = other + [r for r in out[city] if r["url"] not in used]
+            # Recheck old suburb-only pins that used ambiguous city-centre names.
+            for old in other:
+                query = street_query(old["ad"],city)
+                if old.get("acc")=="Suburb" and query.endswith(", Christchurch Central"):
+                    hit = geocode(query, city, cache)
+                    if hit:
+                        old.update(lat=hit["ll"][0],lon=hit["ll"][1],acc=hit["acc"])
+            save_cache(cache)
+            out[city] = merge_listings(other + out[city])
             report = {**sources.get(city, {}), **report}
         sources[city] = report
     listings.update(out)               # scraped cities replace their old data
