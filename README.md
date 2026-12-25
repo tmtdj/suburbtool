@@ -2,9 +2,9 @@
 
 [Open the dashboard](https://tmtdj.github.io/suburbtool/)
 
-Choose suburb priorities, adjust their importance and star suburbs. Saved shows the number of matching properties in each suburb. Use Rentals to set your weekly budget, bedrooms, bathrooms and proximity to family venues. The text field accepts keyboard dictation and recognises phrases locally. Try “3 bedrooms under $700 near playgrounds” or “prioritise low deprivation and affordability”.
+Christchurch opens on matching rentals. Enter bedrooms and weekly budget or try “3 bedrooms under $700 near playgrounds”. Star a home to keep it. In Suburbs, tap a name to zoom, a count to see rentals, or Hide to remove that suburb. Hidden suburbs can be restored. Places keeps family destinations separate from rental pins.
 
-Scores use a weighted average over selected criteria, normalised within each city. Lower prices per square metre, deprivation, recorded crime and social housing shares score higher in the current model. Other selected metrics score higher for larger values. The default uses only price and deprivation. Prices describe property, not the underlying land. Hatched data includes estimates. Historical years are modelled and school deciles are from 2014.
+The agent ranking uses a weighted average over selected criteria, normalised within each city. The initial weights are price and deprivation. Prices describe property per square metre. Historical years include modelled values and school deciles are from 2014.
 
 Rental listings cover selected agencies. Check availability, addresses and suitability on the linked pages. Some pins indicate only a suburb. Distances are straight line and exclude suburb-only pins. Family places come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Map tiles by CARTO and OpenStreetMap.
 
@@ -32,10 +32,12 @@ Harcourts regional listings are matched against office feeds by ID. The Chch Ren
 
 ### Christchurch small areas
 
-Select **Local NZDep** in the 2023 view and tap a location. This replaces suburb colouring while retaining the sidebar rankings. The browser API supports `dashboard.localNZDep(lat, lon)`. A shared link can include `local=1&pin=latitude,longitude&view=latitude,longitude,16`.
+Tap a highlighted area in Suburbs for its local score. The browser API supports `dashboard.localNZDep(lat, lon)`. Use `dashboard.getMatchingRentals()` for the current filtered rental list.
 
 Source: [EHINZ small-area layer](https://services6.arcgis.com/ZVM1rEuVZjtC1Wwk/arcgis/rest/services/New_Zealand_Index_of_Deprivation_2023_WFL1/FeatureServer/0), University of Otago NZDep2023 and [Stats NZ](https://www.stats.govt.nz/information-releases/new-zealand-index-of-socioeconomic-deprivation-2023-census/) boundaries ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The Christchurch extract rounds coordinates to six decimals. Rebuild with `python3 scripts/build_nzdep.py`. Some SA1s share scores. A pin identifies an area only, and approximate property locations can cross boundaries.
 
-### Elimination mode
+### Christchurch filters
 
-Open `?city=christchurch&year=2023&eliminate=1&limits=2,0.3,1.1` for ceilings on SA1 deprivation decile, suburb violent crime and suburb property crime (estimated victimisations per 100 residents). All three limits are inclusive. These are adjustable examples. Grey also covers missing inputs, fallback crime values and uncertain boundary matches. A small area is assigned to a suburb only when over 80% of its polygon overlaps that suburb and no other suburb also meets that threshold. Run `python3 scripts/match_small_areas.py` with Shapely 2 after changing either boundary dataset.
+The 2023 map and find_homes apply the following ceilings by default. Local NZDep is at most 3. Estimated 2025 violent and property victimisations per 100 residents are at most 0.9 and 2.9 respectively at suburb level. The wider SA2 social housing share is at most 2% (2023 Census, small counts may be understated). These are search preferences. They cannot establish street safety or distance to particular households. Only address or agency pins with matching data qualify. Browser exclusions and tighter limits are personal and can travel in a shared link. Raw feed exports retain all listings.
+
+A small area is assigned to a suburb only when over 80% of its polygon overlaps that suburb and no other suburb also meets that threshold. Run `python3 scripts/match_small_areas.py` with Shapely 2 after changing either boundary dataset.

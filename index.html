@@ -229,36 +229,35 @@ header h1 span{color:#6c9fff}
 ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#1e2030;border-radius:3px}
 </style>
 <script src="js/poi_family.js"></script>
-<link rel="stylesheet" href="home.css?v=elim1">
+<link rel="stylesheet" href="home.css?v=clean1">
 </head>
 <body>
 <div class="app">
 <header><h1><span id="cityName">Christchurch</span></h1>
 <form id="ask"><input type="search" aria-label="Describe your search" placeholder="Try “3 beds under $700”" id="request"><button>Go</button></form>
 <button id="shareView">Share</button>
-<nav id="tabs"><button data-tab="matches">Suburbs</button><button data-tab="homes">Rentals</button><button data-tab="places">Places</button><button data-tab="saved">★ Saved</button></nav>
+<nav id="tabs"><button data-tab="homes">Rentals</button><button data-tab="matches">Suburbs</button><button data-tab="places">Places</button><button data-tab="saved">★ Saved</button></nav>
 <div id="message" hidden role="status"></div>
 </header>
 <div class="sidebar">
-<section class="panel" id="limits">
-  <h3>Elimination mode</h3>
-  <p>Keep areas at or below all three limits.</p>
-  <label>Local NZDep<input type="range" id="depLimit" min="1" max="10" value="2"><output></output></label>
-  <label>Violent crime<input type="range" id="violentLimit" min="0" max="5" step="0.1" value="0.3"><output></output></label>
-  <label>Property crime<input type="range" id="propertyLimit" min="0" max="15" step="0.1" value="1.1"><output></output></label>
-  <p>NZDep2023 uses small areas. Crime rates are 2025 suburb estimates per 100 residents. Grey includes missing or uncertain matches.</p>
-  <button id="resetLimits">Reset limits</button>
-  <div id="keptList"></div>
-</section>
 <div id="matches" class="page">
+<section id="filteredAreas" class="panel" hidden>
+<h3 id="keptCount"></h3>
+<details id="limits"><summary>Area filters</summary>
+<p>Maximum local NZDep and estimated suburb victimisations per 100 residents.</p>
+<label>NZDep 2023<input type="range" id="depLimit" min="1" max="3" value="3"><output></output></label>
+<label>Violent crime<input type="range" id="violentLimit" min="0" max="0.9" step="0.1" value="0.9"><output></output></label>
+<label>Property crime<input type="range" id="propertyLimit" min="0" max="2.9" step="0.1" value="2.9"><output></output></label>
+<p>Social housing must be at most 2% of households in the wider census area. Small counts can be suppressed. Crime estimates use 2025 inputs. Deprivation describes an area and cannot predict safety. Uncertain matches are hidden.</p>
+<button id="resetLimits">Reset</button></details><div id="keptList"></div><details id="hiddenAreas" hidden><summary>Hidden suburbs</summary><div></div></details></section>
 <div class="panel"><label class="available"><input id="available" type="checkbox"> Has matching rentals</label><div id="rankPanel"></div><button id="allRanks">All suburbs</button> <button id="fitBest">Show top 3</button></div>
 </div>
 <div class="page" id="homes">    <label class="layer-toggle"><input type="checkbox" value="rentals" id="cbRent">
       <div class="lc lc-rent">&#10003;</div>
       <div><div class="ln">Rentals</div><div class="ld">Show weekly rents on the map</div></div></label>
     <div class="rent-bar">
-      <button id="btnRent" type="button">↻ Refresh rentals</button>
-      <label class="rb">Min beds
+
+      <label class="rb">Bedrooms
         <select id="minBeds">
           <option value="0">Any</option>
           <option value="1">1+</option>
@@ -267,8 +266,8 @@ header h1 span{color:#6c9fff}
           <option value="4">4+</option>
           <option value="5">5+</option>
         </select></label>
-      <label class="rb">Max $/wk <input type="number" inputmode="numeric" id="budget" min="0" placeholder="Any"></label>
-      <label class="rb">Baths <select id="baths"><option value="0">Any</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select></label>
+      <label class="rb">Max rent / week <input type="number" inputmode="numeric" id="budget" min="0" placeholder="Any"></label>
+      <details id="moreFilters"><summary>More filters</summary><label class="rb">Baths <select id="baths"><option value="0">Any</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select></label>
       <label class="rb">Listings <select id="rentType">
         <option value="">All</option>
         <option value="standard">Exclude furnished catalogue</option>
@@ -276,11 +275,11 @@ header h1 span{color:#6c9fff}
       </select></label>
       <label class="rb"><input type="checkbox" id="onlySaved"> Shortlisted suburbs only</label>
       <label class="rb">Within <select id="near"><option value="">Any distance</option><option value="500">500 m</option><option value="1000">1 km</option><option value="2000">2 km</option></select> of <select id="nearWhat"><option value="playgrounds">playgrounds</option><option value="libraries">libraries</option><option value="activities">activities</option><option value="towers">towers</option><option value="churches">churches</option><option value="montessori">Montessori</option></select></label>
-      <div class="rs" id="rentStatus" role="status">&mdash;</div>
-      <details id="sources"><summary>Coverage</summary><small></small></details>
+      </details><div class="rs" id="rentStatus" role="status">&mdash;</div>
+
     </div>
 
-<div id="rentalList"></div></div>
+<div id="rentalList"></div><details id="whyHomes"><summary>Which homes are shown?</summary><p></p></details><details id="sources"><summary>Listing sources</summary><small></small><button id="btnRent" type="button">↻ Refresh rentals</button></details></div>
 <div class="page" id="places"><div id="family" class="panel"><h3>Family outings · Christchurch</h3></div></div>
 <div class="page" id="saved"><div id="savedList"></div><button id="shareSaved">Share shortlist</button></div>
 <div id="settings"><details><summary>City, year &amp; data</summary><button class="table-btn" id="openTableBtn" onclick="document.getElementById('tableModal').classList.add('open')">All Suburbs</button>
@@ -440,9 +439,9 @@ header h1 span{color:#6c9fff}
       <div class="ccc"><canvas id="compareChart"></canvas></div>
     </div>
   </div>
-  <button id="mobileMap">Map ↓</button><button id="overview">Fit map</button><button id="showPlaygrounds" aria-pressed="false">Playgrounds</button>
-  <button id="eliminate" aria-pressed="false">Elimination mode</button>
-  <div id="keptKey"><b id="keptCount" role="status"></b><button id="showLimits">Limits</button></div>
+  <button id="mobileMap">Full map</button><button id="overview">Recenter</button><button id="showPlaygrounds" aria-pressed="false">Playgrounds</button>
+
+
   <button id="localDep" aria-pressed="false">Local NZDep</button>
   <div id="depKey" hidden><b>NZDep2023 · Tap an area</b><div></div>1 least → 10 most deprived<br><a target="_blank" rel="noopener" href="https://www.stats.govt.nz/information-releases/new-zealand-index-of-socioeconomic-deprivation-2023-census/">Stats NZ</a> · Otago · EHINZ</div>
   <div class="year-overlay" id="yearOverlay" style="display:none"></div>
@@ -870,7 +869,7 @@ function applyYear(idx){
   });
   R=computeR();
   buildMap();updateLegend();renderTable();renderRanking();renderSocial();
-  
+
 }
 
 function norm(v,lo,hi){if(hi===lo)return .5;return Math.max(0,Math.min(1,(v-lo)/(hi-lo)))}
@@ -946,7 +945,7 @@ function switchCity(city){
 function rgb(a){return`rgb(${a[0]},${a[1]},${a[2]})`}
 function getActive(){return[...document.querySelectorAll('.layer-toggle input:checked')].map(e=>e.value)}
 
-const map=L.map('map',{center:[-43.545,172.600],zoom:11,zoomControl:false});
+const map=L.map('map',{zoomSnap:0.25,center:[-43.545,172.600],zoom:11,zoomControl:false});
 L.control.zoom({position:'bottomright'}).addTo(map);
 const cartoKey=window.cartoBasemapKey;
 L.tileLayer(cartoKey
@@ -1420,6 +1419,7 @@ function renderPOI(){
   if(showM){
     const list=POI_MOSQUES[currentCity]||[];
     list.forEach(p=>{
+      if(eliminating&&!insideArea(p))return;
       const icon=L.divIcon({className:'poi-icon poi-mosque',html:'☪',iconSize:[22,22],iconAnchor:[11,11]});
       L.marker([p.lat,p.lon],{icon}).bindPopup(`<div class="poi-popup">${p.n}<span>Mosque</span></div>`,{closeButton:false}).addTo(mosqueG);
     });
@@ -1427,6 +1427,7 @@ function renderPOI(){
   if(showC){
     const list=POI_CHURCHES[currentCity]||[];
     list.forEach(p=>{
+      if(eliminating&&!insideArea(p))return;
       const icon=L.divIcon({className:'poi-icon poi-church',html:'✝',iconSize:[22,22],iconAnchor:[11,11]});
       L.marker([p.lat,p.lon],{icon}).bindPopup(`<div class="poi-popup">${p.n}<span>Church</span></div>`,{closeButton:false}).addTo(churchG);
     });
@@ -1434,6 +1435,7 @@ function renderPOI(){
   if(showG){
     const list=POI_GYMS[currentCity]||[];
     list.forEach(p=>{
+      if(eliminating&&!insideArea(p))return;
       const icon=L.divIcon({className:'poi-icon poi-gym',html:'🏋',iconSize:[22,22],iconAnchor:[11,11]});
       L.marker([p.lat,p.lon],{icon}).bindPopup(`<div class="poi-popup">${p.n}<span>Gym</span></div>`,{closeButton:false}).addTo(gymG);
     });
@@ -1441,6 +1443,7 @@ function renderPOI(){
   if(showS){
     const list=POI_SUPERMARKETS[currentCity]||[];
     list.forEach(p=>{
+      if(eliminating&&!insideArea(p))return;
       const icon=L.divIcon({className:'poi-icon poi-super',html:'🛒',iconSize:[22,22],iconAnchor:[11,11]});
       L.marker([p.lat,p.lon],{icon}).bindPopup(`<div class="poi-popup">${p.n}<span>Supermarket</span></div>`,{closeButton:false}).addTo(superG);
     });
@@ -1448,6 +1451,7 @@ function renderPOI(){
   if(showH){
     const list=POI_HOSPITALS[currentCity]||[];
     list.forEach(p=>{
+      if(eliminating&&!insideArea(p))return;
       const icon=L.divIcon({className:'poi-icon poi-hosp',html:'🏥',iconSize:[22,22],iconAnchor:[11,11]});
       L.marker([p.lat,p.lon],{icon}).bindPopup(`<div class="poi-popup">${p.n}<span>Hospital / ED</span></div>`,{closeButton:false}).addTo(hospG);
     });
@@ -1455,6 +1459,7 @@ function renderPOI(){
   if(showMo){
     const list=POI_MONTESSORI[currentCity]||[];
     list.forEach(p=>{
+      if(eliminating&&!insideArea(p))return;
       const icon=L.divIcon({className:'poi-icon poi-mont',html:'M',iconSize:[22,22],iconAnchor:[11,11]});
       const label=p.t==='s'?'Montessori School':'Montessori Preschool';
       L.marker([p.lat,p.lon],{icon}).bindPopup(`<div class="poi-popup">${p.n}<span>${label} &middot; ${p.sub}<br><em>${p.a}</em></span></div>`,{closeButton:false}).addTo(montG);
@@ -1463,14 +1468,16 @@ function renderPOI(){
   if(showDr&&typeof POI_DOCTORS!=='undefined'){
     const list=POI_DOCTORS[currentCity]||[];
     list.forEach(p=>{
+      if(eliminating&&!insideArea(p))return;
       const icon=L.divIcon({className:'poi-icon poi-doctor',html:'✚',iconSize:[22,22],iconAnchor:[11,11]});
       L.marker([p.lat,p.lon],{icon}).bindPopup(`<div class="poi-popup">${p.n}<span>Medical centre / GP</span></div>`,{closeButton:false}).addTo(doctorG);
     });
   }
-  if(showRe)drawRentals();
+  if(showRe||eliminating)drawRentals();
   if(showEV&&typeof POI_EV!=='undefined'){
     const list=POI_EV[currentCity]||[];
     list.forEach(p=>{
+      if(eliminating&&!insideArea(p))return;
       const isFast=p.t==='f';
       const cls=isFast?'poi-icon poi-evfast':'poi-icon poi-ev';
       const sz=isFast?24:20;
@@ -1481,7 +1488,7 @@ function renderPOI(){
       L.marker([p.lat,p.lon],{icon}).bindPopup(`<div class="poi-popup">${p.n}<span>${label}${opLine}</span></div>`,{closeButton:false}).addTo(evG);
     });
   }
-  if(showCy&&typeof POI_CYCLE!=='undefined'){
+  if(!eliminating&&showCy&&typeof POI_CYCLE!=='undefined'){
     const list=POI_CYCLE[currentCity]||[];
     list.forEach(seg=>{
       const color=seg.t==='p'?'#34d399':seg.t==='l'?'#38bdf8':'#a78bfa';
@@ -1531,7 +1538,7 @@ function shReadout(lat,lon){
 function renderSocial(){
   shSA2G.clearLayers();
   const cb=document.getElementById('cbSocial');
-  if(combined||!cb||!cb.checked||typeof SH_SA2==='undefined')return;
+  if(eliminating||combined||!cb||!cb.checked||typeof SH_SA2==='undefined')return;
   (SH_SA2[currentCity]||[]).forEach(r=>{
     const val=shYearVal(r),has=val!=null;
     const rings=r.rings.map(ring=>ring.map(pt=>[pt[1],pt[0]]));
@@ -1547,9 +1554,8 @@ function renderSocial(){
 }
 
 function buildMap(){
-  eliminateButton.hidden=!localAvailable();
-  if(eliminating&&!localAvailable())eliminate(false);
-  if(!localAvailable()||localSwitch.hidden)setLocalMode(false);
+  if(localAvailable()!==eliminating)screenAreas();
+
   polyG.clearLayers();lblG.clearLayers();hatchG.clearLayers();polyM={};
   const a=getActive();
   computeMatches();
@@ -1899,10 +1905,10 @@ document.getElementById('btnRent').addEventListener('click',async()=>{
 });
 </script>
 <script src="js/nzdep.js"></script>
-<script src="js/home.js?v=elim1"></script>
+<script src="js/home.js?v=clean1"></script>
 <script src="js/area_matches.js"></script>
-<script src="js/local_dep.js?v=elim1"></script>
-<script src="js/eliminate.js"></script>
+<script src="js/local_dep.js?v=clean1"></script>
+<script src="js/eliminate.js?v=clean1"></script>
 <script>
 // === Year slider + play button ===
 document.getElementById('yearSlider').addEventListener('input',function(){
@@ -1936,7 +1942,7 @@ buildMap();updateLegend();renderTable();renderRanking();renderPOI();
 </script>
 <!-- window.dashboard: read/drive the dashboard from an agent. Must load after
      the script above so it can see its top-level bindings. -->
-<script src="js/agent_api.js?v=elim1"></script>
-<script src="js/search.js?v=elim1"></script>
+<script src="js/agent_api.js?v=clean1"></script>
+<script src="js/search.js?v=clean1"></script>
 </body>
 </html>

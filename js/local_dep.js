@@ -20,7 +20,7 @@ function localReadout(p){
 }
 function inspectLocal(point){
   const area=areaAt(point.lat,point.lng);
-  if(!area)return;
+  if(!area||(eliminating&&!kept.has(area)))return;
   localPin=point;
   const dot=L.circleMarker(point,{radius:6,color:'#fff',weight:2,fillColor:'#142135',fillOpacity:1,interactive:false}).addTo(map);
   const values=smallAreas.filter(a=>a.name===area.name&&a.decile).map(a=>a.decile);
@@ -34,6 +34,7 @@ function inspectLocal(point){
 function drawLocal(){
   localGroup.clearLayers();
   if(!localMode)return;
+  if(eliminating&&activeTab!=='matches')return;
   const view=map.getBounds().pad(.1);
   for(const a of eliminating?kept:smallAreas){
     if(!view.intersects(a.bounds))continue;
@@ -58,5 +59,5 @@ function setLocalMode(on){
   saveView();
 }
 localSwitch.onclick=()=>setLocalMode(!localMode);
-map.on('click',e=>{if(localMode)inspectLocal(e.latlng)});
+map.on('click',e=>{if(localMode&&(!eliminating||activeTab==='matches'))inspectLocal(e.latlng)});
 map.on('moveend',drawLocal);

@@ -3,6 +3,7 @@
 Start with [context](https://tmtdj.github.io/suburbtool/api/context.json) for units, weighting directions, caveats, dataset paths and the find_homes input schema. The site provides read-only JSON snapshots. No sign-in is needed. The hosted site does not accept search POSTs.
 
 ## Christchurch
+Use matches.json or find_homes for the default screened results. These require local NZDep at most 3, estimated suburb violent and property victimisations per 100 at most 0.9 and 2.9, and SA2 social housing at most 2%. Only address and agency pins qualify. The raw areas and rentals files include unscreened listings. Local hidden suburbs and tighter personal limits are browser preferences. Use dashboard.getMatchingRentals() in the browser to read the current selection.
 - [Small suburb index with rental counts and individual suburb links](https://tmtdj.github.io/suburbtool/api/christchurch/areas.json). For a shortlist, follow those links instead of downloading the whole city. Example [Ilam](https://tmtdj.github.io/suburbtool/api/christchurch/areas/ilam.json).
 - [Rankings and agency rental counts](https://tmtdj.github.io/suburbtool/api/christchurch/matches.json)
 - [Suburb metrics and city ranges](https://tmtdj.github.io/suburbtool/api/christchurch/suburbs.json)

@@ -136,6 +136,7 @@
       return (src[currentCity] || []).slice();
     },
 
+    getMatchingRentals() { return filteredRentals().map(p=>({...p})); },
     getRentals(opts) {
       opts = opts || {};
       const all = (typeof RENTALS !== 'undefined' && RENTALS[currentCity]) || [];
@@ -278,15 +279,18 @@
     }));
     const q=result.searchParams, c=map.getCenter();
     q.set('view',[c.lat.toFixed(5),c.lng.toFixed(5),map.getZoom()].join(','));
-    if(eliminating?priorLocal:localMode)q.set('local','1');
-    if(eliminating)q.set('eliminate','1');
+    if(localMode&&!eliminating)q.set('local','1');
+    if(eliminating){
+      q.set('filtered','1');
+      if(hiddenDistricts.size)q.set('hide',[...hiddenDistricts].join('|'));
+    }
     if(eliminating||ceilings.some(i=>i.value!==i.defaultValue))q.set('limits',limits().join(','));
     if(localPin)q.set('pin',[localPin.lat,localPin.lng].join(','));
     q.set('tab',activeTab);
     if(byId('available').checked)q.set('available','1');
     q.set('sheet',+document.body.classList.contains('sheet'));
     for(const id of rentalControls)q.set(id,id==='onlySaved'?+byId(id).checked:byId(id).value);
-    if(byId('onlySaved').checked||activeTab==='saved')q.set('areas',favourites().join('|'));
+    if(byId('onlySaved').checked||activeTab==='saved')q.set('areas',favourites().filter(n=>!eliminating||byDistrict.has(S.find(s=>s.name===n))).join('|'));
     if(focusAreas.length)q.set('focus',focusAreas.join('|'));
     if(groupUrls.length)q.set('group',allHomes().filter(p=>groupUrls.includes(p.url)).map(p=>p.id).join('|'));
     return result.href;

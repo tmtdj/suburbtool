@@ -62,6 +62,33 @@ def distance(p,t):
     return 12742000*math.asin(math.sqrt(a))
 
 
+def screened_areas(areas):
+    """Match the default Christchurch screen. Raw feed exports stay complete."""
+    js = Path(dd.ROOT) / "js"
+    def dataset(file, name):
+        raw = (js / file).read_text().split("const " + name + "=", 1)[1]
+        return json.JSONDecoder().raw_decode(raw)[0]
+    owners = dataset("area_matches.js", "areaMatches")
+    social = {r["name"]: r["pct"] for r in dataset("social_housing.js", "SH_SA2")["christchurch"]}
+    districts = {s["name"] for s in areas if s["real"] & 4 and s["vcrime"] <= .9 and s["pcrime"] <= 2.9}
+    for code, name, dep, polys in dataset("nzdep.js", "nzAreas"):
+        owner = owners.get(code)
+        if owner not in districts or not dep or dep > 3 or social.get(name) is None or social[name] > 2:
+            continue
+        for outer, *holes in polys:
+            x, y = zip(*outer)
+            yield owner, min(x), max(x), min(y), max(y), outer, holes
+
+
+def screen_pin(p, polygons):
+    if p.get("acc") not in ("Address", "Agency pin"):
+        return None
+    x, y = p["lon"], p["lat"]
+    return next((name for name, left, right, bottom, top, outer, holes in polygons
+                 if left <= x <= right and bottom <= y <= top and contains(outer, x, y)
+                 and not any(contains(r, x, y) for r in holes)), None)
+
+
 def find_homes(**args):
     for k,v in args.items():
         spec=SCHEMA["properties"].get(k)
@@ -96,8 +123,16 @@ def find_homes(**args):
     beds,baths,budget=(args.get(k,0) for k in ("min_beds","min_baths","max_rent"))
     catalogue=args.get("catalogue","all")
     data=mapped(city)
+    if city=="christchurch":
+        polygons=list(screened_areas(areas))
+        allowed={row[0] for row in polygons}
+        areas=[s for s in areas if s["name"] in allowed]
     rows=[]
     for p in data["listings"]:
+        if city=="christchurch":
+            p=dict(p,area=screen_pin(p,polygons))
+            if not p["area"]:
+                continue
         if shortlist and p["area"] not in shortlist:
             continue
         if (p["bed"] or 0)<beds or (p["bath"] or 0)<baths or (budget and not 0<(p["rent"] or 0)<=budget):
@@ -147,7 +182,7 @@ def find_homes(**args):
     return dict(city=city,weights=weights,fetched=data["fetched"],matching_listings=len(rows),
                 outside_named_areas=sum(not p["area"] for p in rows),matched_suburbs=len(results),
                 map_url=PUBLIC+"?"+urlencode(q),suburbs=results[:args.get("limit",10)],
-                caveat="Partial agency coverage. Counts include all matches before limits. Starting rents and availability need confirmation.")
+                caveat=("Christchurch applies the default area filters. " if city=="christchurch" else "")+"Partial agency coverage. Counts include all matches before limits. Starting rents and availability need confirmation.")
 
 
 def export(path):
