@@ -229,7 +229,7 @@ header h1 span{color:#6c9fff}
 ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#1e2030;border-radius:3px}
 </style>
 <script src="js/poi_family.js"></script>
-<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="home.css?v=sa1">
 </head>
 <body>
 <div class="app">
@@ -295,10 +295,10 @@ header h1 span{color:#6c9fff}
       <div><div class="ln">% European</div><div class="ld">2023 Census: % identifying as European ethnicity</div></div></label>
     <label class="layer-toggle"><input type="checkbox" value="vcrime">
       <div class="lc lc-vc">&#10003;</div>
-      <div><div class="ln">Violent Crime</div><div class="ld">Assault, robbery, sexual offences per 100</div></div></label>
+      <div><div class="ln">Violent Crime</div><div class="ld">Estimated victimisations per 100 people</div></div></label>
     <label class="layer-toggle"><input type="checkbox" value="pcrime">
       <div class="lc lc-pc">&#10003;</div>
-      <div><div class="ln">Property Crime</div><div class="ld">Burglary, theft, fraud, damage per 100</div></div></label>
+      <div><div class="ln">Property Crime</div><div class="ld">Estimated victimisations per 100 people</div></div></label>
     <label class="layer-toggle"><input type="checkbox" value="deprivation" checked>
       <div class="lc lc-dep">&#10003;</div>
       <div><div class="ln">NZDep2023</div><div class="ld">Deprivation index 1 (least) to 10 (most)</div></div></label>
@@ -310,10 +310,10 @@ header h1 span{color:#6c9fff}
       <div><div class="ln">Young Families</div><div class="ld">% households with children under 5</div></div></label>
     <label class="layer-toggle"><input type="checkbox" value="daycare">
       <div class="lc lc-dc">&#10003;</div>
-      <div><div class="ln">Daycare Quality</div><div class="ld">ECE/daycare score 1-10 (ratings + capacity)</div></div></label>
+      <div><div class="ln">Daycare centres</div><div class="ld">Centre count score · 1–15</div></div></label>
     <label class="layer-toggle"><input type="checkbox" value="access">
       <div class="lc lc-acc">&#10003;</div>
-      <div><div class="ln">PT Access</div><div class="ld">Public transport access to city 1-10</div></div></label>
+      <div><div class="ln">PT Access</div><div class="ld">Local stop count score · 1–10</div></div></label>
     <label class="layer-toggle"><input type="checkbox" value="school">
       <div class="lc lc-sch">&#10003;</div>
       <div><div class="ln">School decile (2014)</div><div class="ld">2014 deciles · historical only</div></div></label>
@@ -377,7 +377,7 @@ header h1 span{color:#6c9fff}
       <div id="top3" style="margin-top:8px;border-top:1px solid #153020;padding-top:8px"></div>
     </div>
     <div class="crime-note" id="crimeNote" style="display:none">
-      <strong>Crime hotspots highlighted.</strong> Violent: assault, robbery, sexual offences. Property: burglary, theft, fraud, damage. Rate = NZ Police victimisations &divide; population &times; 100.
+      <strong>Modelled suburb rates.</strong> Violent: assault, robbery, sexual offences. Property: burglary, theft, fraud, damage. Christchurch uses 2025 inputs. Street-level risk is unknown.
     </div>
     <div class="crime-note" id="divNote" style="display:none">
       <strong>2023 NZ Census data.</strong> Shows % of residents identifying as European ethnicity. 
@@ -391,20 +391,17 @@ header h1 span{color:#6c9fff}
 
 
   <div class="panel source-panel">
-    <div class="collapse-hdr shut" onclick="this.classList.toggle('shut');this.nextElementSibling.classList.toggle('shut')"><h3 style="margin-bottom:0">Data Sources</h3><span class="arr">▼</span></div>
+    <div class="collapse-hdr shut" onclick="this.classList.toggle('shut');this.nextElementSibling.classList.toggle('shut')"><h3 style="margin-bottom:0">Data dates &amp; sources</h3><span class="arr">▼</span></div>
     <div class="collapse-body shut" style="max-height:600px">
     <div style="height:8px"></div>
     <ul>
-      <li><strong>Property prices</strong> &mdash; 2025 approx median $/m&sup2;: homes.co.nz, QV.co.nz, CoreLogic NZ.</li>
-      <li><strong>% European</strong> &mdash; 2023 NZ Census ethnicity total responses (Stats NZ SA2 via ArcGIS). % of total stated responses identifying as European.</li>
-      <li><strong>Violent crime</strong> &mdash; NZ Police victimisations 2024/25 (ANZSOC divisions 1-6: homicide, assault, sexual, robbery). Per 100 residents.</li>
-      <li><strong>Property crime</strong> &mdash; NZ Police victimisations 2024/25 (ANZSOC divisions 7-9, 12: burglary, theft, fraud, damage). Per 100 residents.</li>
-      <li><strong>NZDep2023</strong> &mdash; NZ Index of Deprivation 2023 (Otago Uni / Ministry of Health). Combines income, employment, communication, transport, housing, etc. into decile 1-10.</li>
-      <li><strong>Median income</strong> &mdash; Household median income: 2023 NZ Census (Stats NZ SA2). Annual NZD before tax.</li>
-      <li><strong>Young families</strong> &mdash; % households with children under 5: 2023 NZ Census (Stats NZ SA2).</li>
-      <li><strong>Daycare quality</strong> &mdash; Composite 1-10 score: ECE Directory listings, ERO review ratings, Google Maps ratings &amp; availability.</li>
-      <li><strong>PT access</strong> &mdash; Public transport connectivity 1-10: bus/train frequency, route coverage, distance to CBD (Metrolink/Metlink timetables 2025).</li>
-      <li><strong>Local insight</strong> &mdash; CHC: east-west divide, Selwyn (Rolleston/Lincoln) = family boom zone. WLG: train line suburbs best-connected. HAM: Flagstaff/Rototuna = premium growth. AKL: double grammar zone premium, South Auckland low % European / high dep.</li>
+      <li><strong>Rentals</strong> · Daily Christchurch refresh scheduled. See Rentals for the snapshot date and partial coverage.</li>
+      <li><strong>NZDep2023</strong> · University of Otago, 2023 Census. Local NZDep shows small areas (SA1) via EHINZ. Some neighbouring areas share a score. Rankings use broader suburb values.</li>
+      <li><strong>Population, ethnicity, income, young families and social housing</strong> · 2023 Census baseline. Some values are estimates.</li>
+      <li><strong>Christchurch crime</strong> · Modelled violent and property split using district data and victimisations for the year to October 2025. No street-level figures.</li>
+      <li><strong>Property prices</strong> · Approximate values per square metre from mixed sources and estimates. Dates vary.</li>
+      <li><strong>Daycare and transport</strong> · Scores based on counts of centres and stops. Quality, availability and timetables are unverified.</li>
+      <li><strong>Walkability and places</strong> · Static amenity snapshots. Dates vary and some are unknown.</li>
       <li><strong>School decile</strong> &mdash; Average decile rating of local schools: 2014 deciles (historical). Decile 1 = lowest socioeconomic intake, 10 = highest.</li>
       <li><strong>Walkability</strong> &mdash; Amenity density score 1-10: cafes, restaurants, shops, parks, pharmacies, libraries within 800m radius. OpenStreetMap (Overpass API 2025). Higher = more walkable.</li>
       <li><strong>EV Chargers</strong> &mdash; OpenStreetMap (Overpass API 2025). Fast chargers (50kW+) shown larger. Operators: ChargeNet, Meridian, etc.</li>
@@ -434,6 +431,8 @@ header h1 span{color:#6c9fff}
     </div>
   </div>
   <button id="mobileMap">Map ↓</button><button id="overview">Fit map</button><button id="showPlaygrounds" aria-pressed="false">Playgrounds</button>
+  <button id="localDep" aria-pressed="false">Local NZDep</button>
+  <div id="depKey" hidden><b>NZDep2023 · Tap an area</b><div></div>1 least → 10 most deprived<br><a target="_blank" rel="noopener" href="https://www.stats.govt.nz/information-releases/new-zealand-index-of-socioeconomic-deprivation-2023-census/">Stats NZ</a> · Otago · EHINZ</div>
   <div class="year-overlay" id="yearOverlay" style="display:none"></div>
 </div>
 </div>
@@ -1536,6 +1535,7 @@ function renderSocial(){
 }
 
 function buildMap(){
+  if(!localAvailable()||localSwitch.hidden)setLocalMode(false);
   polyG.clearLayers();lblG.clearLayers();hatchG.clearLayers();polyM={};
   const a=getActive();
   computeMatches();
@@ -1613,7 +1613,7 @@ function buildMap(){
       if(indiv.includes('deprivation'))vals.push(`<span class="vdp">${s.dep}</span>`);
       if(indiv.includes('income'))vals.push(`<span class="vinc">$${(s.inc/1000).toFixed(0)}k</span>`);
       if(indiv.includes('youngfamilies'))vals.push(`<span class="vyf">${s.yf}%</span>`);
-      if(indiv.includes('daycare'))vals.push(`<span class="vdc">${s.dc}/10</span>`);
+      if(indiv.includes('daycare'))vals.push(`<span class="vdc">${s.dc}/15</span>`);
       if(indiv.includes('access'))vals.push(`<span class="vacc">${s.acc}/10</span>`);
       if(indiv.includes('school'))vals.push(`<span class="vsch">D${s.sch}</span>`);
       if(indiv.includes('walkability'))vals.push(`<span class="vwalk">W${s.walk}</span>`);
@@ -1658,10 +1658,10 @@ function updateLegend(){
     h+=`<div class="lr"><h4>Young Families %</h4><div class="lg" style="background:linear-gradient(90deg,${rgb(yfRGB(0))},${rgb(yfRGB(1))})"></div><div class="ll"><span>${R.yf.min}%</span><span>${R.yf.max}%</span></div></div>`;
   }
   if(indiv.includes('daycare')){
-    h+=`<div class="lr"><h4>Daycare Quality</h4><div class="lg" style="background:linear-gradient(90deg,${rgb(dcRGB(0))},${rgb(dcRGB(1))})"></div><div class="ll"><span>1 poor</span><span>10 excellent</span></div></div>`;
+    h+=`<div class="lr"><h4>Daycare centres</h4><div class="lg" style="background:linear-gradient(90deg,${rgb(dcRGB(0))},${rgb(dcRGB(1))})"></div><div class="ll"><span>1 fewer</span><span>15 more</span></div></div>`;
   }
   if(indiv.includes('access')){
-    h+=`<div class="lr"><h4>PT Access</h4><div class="lg" style="background:linear-gradient(90deg,${rgb(accRGB(0))},${rgb(accRGB(1))})"></div><div class="ll"><span>1 remote</span><span>10 central hub</span></div></div>`;
+    h+=`<div class="lr"><h4>PT Access</h4><div class="lg" style="background:linear-gradient(90deg,${rgb(accRGB(0))},${rgb(accRGB(1))})"></div><div class="ll"><span>1 fewer</span><span>10 more</span></div></div>`;
   }
   if(indiv.includes('school')){
     h+=`<div class="lr"><h4>School decile (2014)</h4><div class="lg" style="background:linear-gradient(90deg,${rgb(schRGB(0))},${rgb(schRGB(1))})"></div><div class="ll"><span>1 low</span><span>10 high</span></div></div>`;
@@ -1702,8 +1702,6 @@ function selectSuburb(s){
   const pcl=pcrimeLevel(s.pcrime);const pclL=pcrimeLevelLabel(s.pcrime);
   const pcbC=pcl==='low'?'cb-low':pcl==='mod'?'cb-mod':pcl==='elev'?'cb-elev':'cb-high';
   const dl=depLevel(s.dep);const dlC=dl==='low'?'dep-low':dl==='mid'?'dep-mid':'dep-high';
-  const tagC=s.tag==='good'?'tag-good':s.tag==='mixed'?'tag-mixed':'tag-avoid';
-  const tagL=s.tag==='good'?'Generally fine':s.tag==='mixed'?'Mixed reports':'Locals say avoid';
   const lv=livScore(s);
   const E=f=>(s.real&RBIT[f])?'':'<span class="est-tag">est.</span>';
 
@@ -1730,14 +1728,14 @@ function selectSuburb(s){
       <div class="sc"><div class="sl">Property Crime / 100 ${E('pcrime')}</div><div class="sv spc">${s.pcrime.toFixed(1)}</div>
         <div class="sb"><div class="sf" style="width:${pcN*100}%;background:#f59e0b"></div></div>
         <div class="crime-badge ${pcbC}">${pclL}</div></div>
-      <div class="sc"><div class="sl">NZDep${yrNow} ${E('dep')}</div><div class="sv sdp">${s.dep}/10</div>
+      <div class="sc"><div class="sl">Suburb NZDep ${yrNow} ${E('dep')}</div><div class="sv sdp">${s.dep}/10</div>
         <div class="sb"><div class="sf" style="width:${depN*100}%;background:#f59e0b"></div></div>
         <div class="dep-badge ${dlC}">${depLabel(s.dep)} deprivation</div></div>
       <div class="sc"><div class="sl">Median Income ${E('inc')}</div><div class="sv sinc">$${s.inc.toLocaleString()}</div>
         <div class="sb"><div class="sf" style="width:${incN*100}%;background:#06b6d4"></div></div></div>
       <div class="sc"><div class="sl">Young Families ${E('yf')}</div><div class="sv syf">${s.yf}%</div>
         <div class="sb"><div class="sf" style="width:${yfN*100}%;background:#a78bfa"></div></div></div>
-      <div class="sc"><div class="sl">Daycare Score ${E('dc')}</div><div class="sv sdc">${s.dc}/10</div>
+      <div class="sc"><div class="sl">Daycare Score ${E('dc')}</div><div class="sv sdc">${s.dc}/15</div>
         <div class="sb"><div class="sf" style="width:${dcN*100}%;background:#fb923c"></div></div></div>
       <div class="sc"><div class="sl">PT Access ${E('acc')}</div><div class="sv sacc">${s.acc}/10</div>
         <div class="sb"><div class="sf" style="width:${accN*100}%;background:#14b8a6"></div></div></div>
@@ -1747,6 +1745,12 @@ function selectSuburb(s){
         <div class="sb"><div class="sf" style="width:${walkN*100}%;background:#a3e635"></div></div></div>
     </div>
     <div style="margin-top:8px;font-size:13px;color:#888">Match <strong style="color:#34d399;font-size:16px">${formatScore(lv)}</strong></div>`;
+  if(localAvailable()){
+    const btn=document.createElement('button');
+    btn.textContent='Explore local deprivation';
+    btn.onclick=()=>{hideSheet();setLocalMode(true);fitAreas([s])};
+    infoBody.querySelector('.st').after(btn);
+  }
   wireStar(byId('detailSave'),s);
   if(!updating)buildMap();
   document.querySelectorAll('#dataTable tbody tr').forEach(tr=>tr.classList.toggle('hl',tr.dataset.name===s.name));
@@ -1880,7 +1884,9 @@ document.getElementById('btnRent').addEventListener('click',async()=>{
   finally{clearInterval(tick);btn.disabled=false}
 });
 </script>
-<script src="js/home.js"></script>
+<script src="js/nzdep.js"></script>
+<script src="js/home.js?v=sa1"></script>
+<script src="js/local_dep.js"></script>
 <script>
 // === Year slider + play button ===
 document.getElementById('yearSlider').addEventListener('input',function(){
@@ -1914,7 +1920,7 @@ buildMap();updateLegend();renderTable();renderRanking();renderPOI();
 </script>
 <!-- window.dashboard: read/drive the dashboard from an agent. Must load after
      the script above so it can see its top-level bindings. -->
-<script src="js/agent_api.js"></script>
-<script src="js/search.js"></script>
+<script src="js/agent_api.js?v=sa1"></script>
+<script src="js/search.js?v=sa1"></script>
 </body>
 </html>

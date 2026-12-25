@@ -10,13 +10,13 @@
   const LAYERS = {
     price:         {field: 'price', label: 'Price / m²', unit: 'NZD per m²', lowerIsBetter: true},
     euro:          {field: 'euro',  label: '% European ethnicity', unit: 'percent', lowerIsBetter: false},
-    vcrime:        {field: 'vcrime', label: 'Violent crime', unit: 'offences / 100 residents', lowerIsBetter: true},
-    pcrime:        {field: 'pcrime', label: 'Property crime', unit: 'offences / 100 residents', lowerIsBetter: true},
+    vcrime:        {field: 'vcrime', label: 'Violent crime', unit: 'estimated victimisations / 100 residents', lowerIsBetter: true},
+    pcrime:        {field: 'pcrime', label: 'Property crime', unit: 'estimated victimisations / 100 residents', lowerIsBetter: true},
     deprivation:   {field: 'dep',   label: 'NZDep2023', unit: 'decile 1-10', lowerIsBetter: true},
     income:        {field: 'inc',   label: 'Median household income', unit: 'NZD / year', lowerIsBetter: false},
     youngfamilies: {field: 'yf',    label: 'Young families', unit: 'percent with under-5s', lowerIsBetter: false},
-    daycare:       {field: 'dc',    label: 'Daycare quality', unit: 'score, observed range 1-15', lowerIsBetter: false},
-    access:        {field: 'acc',   label: 'Public transport access', unit: 'score 1-10', lowerIsBetter: false},
+    daycare:       {field: 'dc',    label: 'Daycare centre count score', unit: 'score, observed range 1-15', lowerIsBetter: false},
+    access:        {field: 'acc',   label: 'Public transport stop score', unit: 'score 1-10', lowerIsBetter: false},
     school:        {field: 'sch',   label: 'School decile', unit: 'decile 1-10', lowerIsBetter: false},
     walkability:   {field: 'walk',  label: 'Walkability', unit: 'score 1-10', lowerIsBetter: false},
     socialhousing: {field: 'sh',    label: 'Social housing', unit: '% of households (KO+council+community)', lowerIsBetter: true},
@@ -223,6 +223,10 @@
     },
 
     /** Units, caveats and sources - read this before interpreting numbers. */
+    localNZDep(lat,lon) {
+      const area=areaAt(lat,lon);
+      return area?{sa1:area.id,sa2:area.name,nzdep2023:area.decile}:null;
+    },
     getContext() {
       return {
         cities: Object.keys(CITIES),
@@ -274,6 +278,8 @@
     }));
     const q=result.searchParams, c=map.getCenter();
     q.set('view',[c.lat.toFixed(5),c.lng.toFixed(5),map.getZoom()].join(','));
+    if(localMode)q.set('local','1');
+    if(localPin)q.set('pin',[localPin.lat,localPin.lng].join(','));
     q.set('tab',activeTab);
     if(byId('available').checked)q.set('available','1');
     q.set('sheet',+document.body.classList.contains('sheet'));

@@ -86,3 +86,10 @@ header{padding:6px;gap:5px}
 #showPlaygrounds:before{content:'☀';font-size:16px;line-height:1;color:#ffd574}
 #showPlaygrounds[aria-pressed=true]{background:#ffd574;color:#101624;border-color:#ffd574;font-weight:650}
 #showPlaygrounds[aria-pressed=true]:before{color:inherit}
+#localDep{position:absolute;top:60px;right:12px;z-index:1010}
+#localDep[aria-pressed=true]{background:#b4e5fa;color:#102031;font-weight:650}
+#depKey{position:absolute;bottom:24px;left:12px;z-index:1000;background:#101624ee;color:white;border-radius:9px;padding:10px 12px;font-size:12px;line-height:1.5}
+#depKey div{height:7px;margin:4px 0;background:linear-gradient(90deg,#227caa,#60bfd1,#d1e4dc,#fae6b1,#ffa046,#d43f22)}
+#depKey a{color:#b4e5fa}
+.depDetail .leaflet-popup-content{font-size:13px;line-height:1.45}
+.depDetail h3{margin:6px 0;font-size:16px;letter-spacing:0;color:inherit}

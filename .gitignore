@@ -27,3 +27,7 @@
 !/llms.txt
 !/scripts/mcp_server.py
 !/scripts/agent_search.py
+!/js/nzdep.js
+!/js/local_dep.js
+!/scripts/build_nzdep.py
+!/scripts/check_nzdep.py

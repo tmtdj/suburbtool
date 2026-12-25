@@ -228,7 +228,7 @@ function popupHome(p){
   const div=document.createElement('div');div.className='rent-pop';
   div.innerHTML=(p.img?'<img style="height:110px;object-fit:cover" alt="" src="'+safeUrl(p.img)+'">':'')+homeMarkup(p)+'<button class="star"></button>'+
    (allHomes().includes(p)?'':'<small>Missing from latest snapshot</small>')+
-   (p.from?'<small>Available '+esc(p.from)+'</small>':'')+shReadout(p.lat,p.lon)+'<a href="'+safeUrl(p.url)+'" target="_blank" rel="noopener">'+esc(p.agency)+' ↗</a>';
+   (p.from?'<small>Available '+esc(p.from)+'</small>':'')+localReadout(p)+(approximate(p)?'':shReadout(p.lat,p.lon))+'<a href="'+safeUrl(p.url)+'" target="_blank" rel="noopener">'+esc(p.agency)+' ↗</a>';
   wireHome(div.querySelector('button'),p);
   L.popup({minWidth:200,maxHeight:260}).setLatLng([p.lat,p.lon]).setContent(div).openOn(map);
 }

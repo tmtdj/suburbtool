@@ -29,3 +29,9 @@ python3 scripts/agent_search.py '{"weights":{"price":2,"deprivation":10},"min_be
 With the local server running, POST the same JSON to `http://localhost:8000/api/find_homes`. The output contains ranked suburbs, full match counts, a bounded sample of listings, agency URLs and configured public map links. Supply `suburbs` as a list of names to compare a shortlist. Set `per_suburb` to 0 for counts only. No private local favourites are read.
 
 Harcourts regional listings are matched against office feeds by ID. The Chch Rentals furnished catalogue uses advertised starting prices. Use `catalogue: "standard"` to exclude that catalogue. Individual listings from other agencies may be furnished as well.
+
+### Christchurch small areas
+
+Select **Local NZDep** in the 2023 view and tap a location. This replaces suburb colouring while retaining the sidebar rankings. The browser API supports `dashboard.localNZDep(lat, lon)`. A shared link can include `local=1&pin=latitude,longitude&view=latitude,longitude,16`.
+
+Source: [EHINZ small-area layer](https://services6.arcgis.com/ZVM1rEuVZjtC1Wwk/arcgis/rest/services/New_Zealand_Index_of_Deprivation_2023_WFL1/FeatureServer/0), University of Otago NZDep2023 and [Stats NZ](https://www.stats.govt.nz/information-releases/new-zealand-index-of-socioeconomic-deprivation-2023-census/) boundaries ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The Christchurch extract rounds coordinates to six decimals. Rebuild with `python3 scripts/build_nzdep.py`. Some SA1s share scores. A pin identifies an area only, and approximate property locations can cross boundaries.

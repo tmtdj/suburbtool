@@ -20,7 +20,11 @@ function restore(){
   const [lat,lon,z]=(q.get('view')||'').split(',').map(Number);
   if(Math.abs(lat)<=85&&Math.abs(lon)<=180&&z>=3&&z<=18)map.setView([lat,lon],z,{animate:false});
   else if(!q.has('select'))map.setView(CITIES[currentCity].center,CITIES[currentCity].zoom,{animate:false});
-  onLayerChange();ready=true;
+  onLayerChange();
+  setLocalMode(q.get('local')==='1');
+  const pin=(q.get('pin')||'').split(',').map(Number);
+  if(localMode&&pin.length===2&&pin.every(Number.isFinite))inspectLocal(L.latLng(...pin));
+  ready=true;
   if(location.search&&servedLocally)history.replaceState(null,'',location.pathname);
   saveView();
 }
