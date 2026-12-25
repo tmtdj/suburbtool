@@ -275,10 +275,28 @@ function clusters(list,size){
   }
   return groups.values();
 }
+// Group by actual marker spacing so pins across a grid edge cannot overlap.
+// Reserve the full cluster width even for a pin that starts as one home.
+function rentalGroups(list){
+  const anchors=[];
+  for(const p of list){
+    const point=map.project([p.lat,p.lon]).round();
+    let nearest=null, best=Infinity;
+    for(const a of anchors){
+      const dx=Math.abs(a.point.x-point.x),dy=Math.abs(a.point.y-point.y);
+      if(dx>=72||dy>=32)continue;
+      const distance=dx*dx+dy*dy;
+      if(distance<best){nearest=a;best=distance}
+    }
+    if(nearest)nearest.rows.push(p);
+    else anchors.push({point,rows:[p]});
+  }
+  return anchors.map(a=>a.rows);
+}
 function drawRentals(list=filteredRentals()){
-  for(const group of clusters(list,55)){
+  for(const group of rentalGroups(list)){
     const p=group[0], multi=group.length>1;
-    const icon=L.divIcon({className:multi?'rent-pin group':'rent-pin',html:multi?group.length+' homes':(p.rent?'$'+p.rent+(p.starting?'+':''):'?'),iconSize:[multi?62:46,25]});
+    const icon=L.divIcon({className:multi?'rent-pin group':'rent-pin',html:multi?group.length+' homes':(p.rent?'$'+p.rent+(p.starting?'+':''):'?'),iconSize:[multi?68:50,25]});
     L.marker([p.lat,p.lon],{icon,zIndexOffset:1000,title:multi?'View rentals':p.ad}).on('click',()=>{
       if(!multi){hideSheet();popupHome(p)}
       else openHomes([],group);

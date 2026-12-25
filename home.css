@@ -17,7 +17,9 @@ button:hover,button:focus-visible{border-color:var(--mint)}
 .sidebar small,.sidebar p,.rent-bar .rs,.layer-toggle .ld,.wt-panel p,.wr label,.rent-bar .rb{display:block;color:#aab8ca;font-size:12px;line-height:1.5}
 .sidebar p{margin:10px 0}
 .sidebar .collapse-body:not(.shut){max-height:none!important}
-.sidebar .layer-toggle{min-height:46px}
+/* Keep the hidden native checkbox inside its scrolling row, even when
+   adding priority sliders pushes the row below the visible sidebar. */
+.sidebar .layer-toggle{position:relative;min-height:46px}
 .layer-toggle input[type=checkbox]{display:block;position:absolute;opacity:0;width:1px;height:1px}
 .layer-toggle:focus-within .lc{outline:2px solid white}
 .layer-toggle .ln{font-size:14px}

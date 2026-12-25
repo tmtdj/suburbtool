@@ -70,5 +70,15 @@ with sync_playwright() as pw:
     assert ev("filteredRentals().length")==r["matching_listings"]
     assert ev("ranking.slice(0,10).map(s=>s.name)")==[s["name"] for s in r["suburbs"]]
     print('Agent and map agree',r['matching_listings'],r['suburbs'][0]['name'])
+    ev("""tab('matches');dashboard.setLayers([...Object.keys(fields),'rentals']);
+           byId('allRanks').click();one('.sidebar').scrollTop=99999;window.scrollTo(0,99999)""")
+    assert ev("scrollY===0 && document.documentElement.scrollHeight===innerHeight && one('.sidebar').scrollTop>0")
+    ev("cb('socialhousing').focus()")
+    p.keyboard.press('Space')
+    assert ev("!cb('socialhousing').checked && scrollY===0 && one('header').getBoundingClientRect().top===0")
+    ev("map.setView([-43.545,172.6],11,{animate:false})")
+    assert ev("""rentalGroups(filteredRentals()).flat().length===filteredRentals().length &&
+        [...document.querySelectorAll('.rent-pin')].map(e=>e.getBoundingClientRect()).every((a,i,pins)=>
+          pins.slice(i+1).every(b=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))""")
     assert not errors,errors
     browser.close()
