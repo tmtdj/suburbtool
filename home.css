@@ -1,0 +1,81 @@
+:root{color-scheme:dark;--mint:#71edc1;--line:#303846}
+[hidden]{display:none!important}
+.app{height:100dvh;grid-template-rows:auto minmax(0,1fr);grid-template-columns:380px minmax(0,1fr)}
+header{gap:10px;padding:10px 16px;flex-wrap:wrap}
+header h1 span{color:#fff}
+button,summary,select{cursor:pointer}
+button,select,#budget,#request{background:#1b2330;border:1px solid var(--line);border-radius:8px;color:#e3eaf3;padding:8px 10px;font:inherit;font-size:13px;min-height:38px}
+button:hover,button:focus-visible{border-color:var(--mint)}
+#tabs,#ask{display:flex;gap:4px}
+#tabs button{border-color:transparent;background:transparent}
+#tabs .on,#btnRent,#ask button,#savedList>button{background:var(--mint);color:#08261e;font-weight:650}
+#ask{flex:1}
+#request{width:100%;min-width:0;font-size:16px;background:#090e16}
+.sidebar{padding:10px;display:block;overscroll-behavior:contain}
+.panel,.rent-bar,#savedList,#rentalList,#settings{margin:0 0 10px;padding:13px;background:#141a24;border:1px solid #252e3d;border-radius:12px}
+.sidebar h3,.panel h3,.sidebar summary{color:#acbdcf!important;font-size:12px;letter-spacing:.6px;text-transform:uppercase;margin:6px 0}
+.sidebar small,.sidebar p,.rent-bar .rs,.layer-toggle .ld,.wt-panel p,.wr label,.rent-bar .rb{display:block;color:#aab8ca;font-size:12px;line-height:1.5}
+.sidebar p{margin:10px 0}
+.sidebar .collapse-body:not(.shut){max-height:none!important}
+.sidebar .layer-toggle{min-height:46px}
+.layer-toggle input[type=checkbox]{display:block;position:absolute;opacity:0;width:1px;height:1px}
+.layer-toggle:focus-within .lc{outline:2px solid white}
+.layer-toggle .ln{font-size:14px}
+.lc{border-color:#546174;width:21px;height:21px}
+.wt-panel{margin:0 0 15px;background:#101e21;border-color:#26413e}
+.wr{min-height:33px}.wr label{width:94px}.wr input[type=range]{min-width:0;height:6px;background:#354651}.wr input[type=range]::-webkit-slider-thumb{height:22px;width:22px;background:var(--mint)}
+.row{display:flex;align-items:center;gap:3px;border-bottom:1px solid var(--line);padding:5px 0;font-size:13px}
+.row:last-child{margin-bottom:10px}
+.row button{padding:4px;background:none;border-color:transparent;min-height:44px}
+.row .pick{flex:1;text-align:left;overflow-wrap:anywhere}
+.pick b{font-size:14px}
+.row .count,.row span{color:var(--mint);font-size:12px}
+button.star{color:#ffda80;font-size:23px;min-width:38px}
+.row button:hover{background:#212d3e}
+.rent-bar{gap:12px}
+#btnRent{width:100%;font-size:16px;min-height:46px}
+#budget{width:84px}
+.rent-bar select,#budget{font-size:16px;max-width:145px}
+#onlySaved{accent-color:var(--mint);width:18px;height:18px;vertical-align:middle}
+.city-sw{flex-wrap:wrap}.time-bar{padding:15px 0;gap:6px}
+.map-container{min-height:0;min-width:0}
+.quiet .suburb-label,.legend-box:empty{display:none}
+.winner,.familyPin,.rent-pin{display:grid;place-items:center;box-shadow:0 2px 6px #0008;font-weight:750;border-radius:50%;font-size:14px}
+.winner{background:#acffdf;color:#073d31;border:2px solid white;outline:3px solid #087355}
+.rent-pin{border-radius:9px;font-size:12px}
+.group{background:#193046;color:#fff;border-color:#9fc6ff;font-size:11px}
+.familyPin{color:#101624;background:#ffd574}.activities{background:#fbadcd}.libraries{background:#beaafa}.towers{background:#97dfff}
+#overview,#mobileMap,#message{position:absolute;z-index:1010;top:12px;left:12px}
+#mobileMap{display:none}
+#message{top:68px;left:50%;transform:translateX(-50%);background:#263854;padding:14px;border:1px solid #52698c;border-radius:10px;width:min(90vw,540px);font-size:14px;cursor:pointer;z-index:2000}
+.rent-pop small{display:block;margin:4px 0;color:#9daec6}
+.rent-pop img{width:100%}
+@media(max-width:980px){header h1{display:none}}
+@media(max-width:820px){
+.app{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto}
+header{padding:6px;gap:5px}
+#tabs{width:100%;justify-content:space-evenly}
+#tabs button{padding:5px;flex:auto;min-height:40px}
+#request{font-size:16px}
+#message{top:100px}
+.sidebar{display:none;grid-row:3;padding:7px 7px max(8px,env(safe-area-inset-bottom));height:46dvh}
+.sheet .sidebar{display:block}
+.map-container{grid-row:2}
+.sheet #mobileMap{display:block;left:92px}
+.sheet .legend-box{display:none}
+.legend-box{max-width:52vw}
+.table-modal{padding:6px}
+.time-bar input[type=range],.time-ticks{max-width:140px}
+.row .count{max-width:59px}
+.leaflet-control-zoom a{min-width:36px}
+}
+@media(max-height:500px) and (max-width:820px){.sheet .sidebar{height:54dvh}}
+.wr .wv{color:var(--mint);font-size:13px}
+#rentalList h3,#savedList h3{margin:12px 0}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#141a24;color:#eef6ff}
+.map-container{overflow:hidden}.compare-drawer{max-width:calc(100% - 34px)}.compare-toggle.shifted{right:min(320px,100% - 34px)}
+.available{display:flex;align-items:center;gap:8px;min-height:38px;font-size:14px;color:#dcf4eb}
+.available input{height:20px;width:20px;accent-color:var(--mint)}
+#saved a{color:var(--mint)}
+.legend-box{right:60px;bottom:22px}
+@media(min-width:821px){.legend-box{bottom:22px}}

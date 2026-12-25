@@ -1,0 +1,45 @@
+name: Dashboard and rental refresh
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Keep the newest published snapshot and reuse geocodes
+        run: python3 scripts/seed_snapshot.py
+      - name: Fetch Christchurch rentals
+        if: github.event_name != 'push'
+        run: |
+          pip install lxml playwright
+          python -m playwright install --with-deps chromium
+          python -u scripts/fetch_agency_rentals.py christchurch
+          python scripts/seed_snapshot.py --check
+      - name: Prepare dashboard files only
+        run: |
+          mkdir -p public/js
+          cp index.html home.css public/
+          cp js/*.js public/js/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v4
