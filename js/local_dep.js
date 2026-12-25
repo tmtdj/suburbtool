@@ -26,7 +26,7 @@ function inspectLocal(point){
   const values=smallAreas.filter(a=>a.name===area.name&&a.decile).map(a=>a.decile);
   const range=values.length?'Within this SA2 · '+Math.min(...values)+'–'+Math.max(...values)+'/10':'';
   L.popup({maxWidth:235,autoPanPaddingTopLeft:[10,105],className:'depDetail'})
-    .setLatLng(point).setContent('<b>'+esc(area.name||'Local area')+'</b><br>SA1 '+esc(area.id)+
+    .setLatLng(point).setContent(eliminating?eliminationDetail(area):'<b>'+esc(area.name||'Local area')+'</b><br>SA1 '+esc(area.id)+
     '<h3>NZDep2023 · '+(area.decile?area.decile+'/10':'No data')+'</h3>'+range+
     '<br>Area deprivation only. House condition and safety are separate.').on('remove',()=>{dot.remove();if(localPin===point){localPin=null;saveView()}}).openOn(map);
   saveView();
@@ -35,13 +35,14 @@ function drawLocal(){
   localGroup.clearLayers();
   if(!localMode)return;
   const view=map.getBounds().pad(.1);
-  for(const a of smallAreas){
+  for(const a of eliminating?kept:smallAreas){
     if(!view.intersects(a.bounds))continue;
     const rings=a.polys.map(poly=>poly.map(ring=>ring.map(([x,y])=>[y,x])));
-    L.polygon(rings,{renderer:localCanvas,interactive:false,color:'#121b28',weight:map.getZoom()<13?.35:1,
-      fillColor:palette[a.decile-1]||'#888',fillOpacity:a.decile?.62:.18,smoothFactor:.3})
+    L.polygon(rings,{renderer:localCanvas,interactive:false,color:eliminating?'#b9ffe8':'#121b28',weight:map.getZoom()<13?.35:1,
+      fillColor:eliminating?"#27e8ac":palette[a.decile-1]||'#888',fillOpacity:eliminating?.78:a.decile?.62:.18,smoothFactor:.3})
       .addTo(localGroup);
   }
+  labelKept();
 }
 function setLocalMode(on){
   localMode=on&&localAvailable();

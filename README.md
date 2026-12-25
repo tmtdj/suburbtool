@@ -35,3 +35,7 @@ Harcourts regional listings are matched against office feeds by ID. The Chch Ren
 Select **Local NZDep** in the 2023 view and tap a location. This replaces suburb colouring while retaining the sidebar rankings. The browser API supports `dashboard.localNZDep(lat, lon)`. A shared link can include `local=1&pin=latitude,longitude&view=latitude,longitude,16`.
 
 Source: [EHINZ small-area layer](https://services6.arcgis.com/ZVM1rEuVZjtC1Wwk/arcgis/rest/services/New_Zealand_Index_of_Deprivation_2023_WFL1/FeatureServer/0), University of Otago NZDep2023 and [Stats NZ](https://www.stats.govt.nz/information-releases/new-zealand-index-of-socioeconomic-deprivation-2023-census/) boundaries ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The Christchurch extract rounds coordinates to six decimals. Rebuild with `python3 scripts/build_nzdep.py`. Some SA1s share scores. A pin identifies an area only, and approximate property locations can cross boundaries.
+
+### Elimination mode
+
+Open `?city=christchurch&year=2023&eliminate=1&limits=2,0.3,1.1` for ceilings on SA1 deprivation decile, suburb violent crime and suburb property crime (estimated victimisations per 100 residents). All three limits are inclusive. These are adjustable examples. Grey also covers missing inputs, fallback crime values and uncertain boundary matches. A small area is assigned to a suburb only when over 80% of its polygon overlaps that suburb and no other suburb also meets that threshold. Run `python3 scripts/match_small_areas.py` with Shapely 2 after changing either boundary dataset.

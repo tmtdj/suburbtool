@@ -229,7 +229,7 @@ header h1 span{color:#6c9fff}
 ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#1e2030;border-radius:3px}
 </style>
 <script src="js/poi_family.js"></script>
-<link rel="stylesheet" href="home.css?v=sa1">
+<link rel="stylesheet" href="home.css?v=elim1">
 </head>
 <body>
 <div class="app">
@@ -240,6 +240,16 @@ header h1 span{color:#6c9fff}
 <div id="message" hidden role="status"></div>
 </header>
 <div class="sidebar">
+<section class="panel" id="limits">
+  <h3>Elimination mode</h3>
+  <p>Keep areas at or below all three limits.</p>
+  <label>Local NZDep<input type="range" id="depLimit" min="1" max="10" value="2"><output></output></label>
+  <label>Violent crime<input type="range" id="violentLimit" min="0" max="5" step="0.1" value="0.3"><output></output></label>
+  <label>Property crime<input type="range" id="propertyLimit" min="0" max="15" step="0.1" value="1.1"><output></output></label>
+  <p>NZDep2023 uses small areas. Crime rates are 2025 suburb estimates per 100 residents. Grey includes missing or uncertain matches.</p>
+  <button id="resetLimits">Reset limits</button>
+  <div id="keptList"></div>
+</section>
 <div id="matches" class="page">
 <div class="panel"><label class="available"><input id="available" type="checkbox"> Has matching rentals</label><div id="rankPanel"></div><button id="allRanks">All suburbs</button> <button id="fitBest">Show top 3</button></div>
 </div>
@@ -431,6 +441,8 @@ header h1 span{color:#6c9fff}
     </div>
   </div>
   <button id="mobileMap">Map ↓</button><button id="overview">Fit map</button><button id="showPlaygrounds" aria-pressed="false">Playgrounds</button>
+  <button id="eliminate" aria-pressed="false">Elimination mode</button>
+  <div id="keptKey"><b id="keptCount" role="status"></b><button id="showLimits">Limits</button></div>
   <button id="localDep" aria-pressed="false">Local NZDep</button>
   <div id="depKey" hidden><b>NZDep2023 · Tap an area</b><div></div>1 least → 10 most deprived<br><a target="_blank" rel="noopener" href="https://www.stats.govt.nz/information-releases/new-zealand-index-of-socioeconomic-deprivation-2023-census/">Stats NZ</a> · Otago · EHINZ</div>
   <div class="year-overlay" id="yearOverlay" style="display:none"></div>
@@ -1535,6 +1547,8 @@ function renderSocial(){
 }
 
 function buildMap(){
+  eliminateButton.hidden=!localAvailable();
+  if(eliminating&&!localAvailable())eliminate(false);
   if(!localAvailable()||localSwitch.hidden)setLocalMode(false);
   polyG.clearLayers();lblG.clearLayers();hatchG.clearLayers();polyM={};
   const a=getActive();
@@ -1600,7 +1614,7 @@ function buildMap(){
     const ctr=poly.getBounds().getCenter();
     if(pos>=0){
       const icon=L.divIcon({className:'winner',html:(pos+1)+'',iconSize:[30,30],iconAnchor:[15,15]});
-      L.marker(poly.getCenter(),{icon,zIndexOffset:2000,title:s.name}).on('click',()=>showDetail(s)).addTo(lblG);
+      L.marker(map.hasLayer(poly)?poly.getCenter():ctr,{icon,zIndexOffset:2000,title:s.name}).on('click',()=>showDetail(s)).addTo(lblG);
       return;
     }
     let vals=[];
@@ -1885,8 +1899,10 @@ document.getElementById('btnRent').addEventListener('click',async()=>{
 });
 </script>
 <script src="js/nzdep.js"></script>
-<script src="js/home.js?v=sa1"></script>
-<script src="js/local_dep.js"></script>
+<script src="js/home.js?v=elim1"></script>
+<script src="js/area_matches.js"></script>
+<script src="js/local_dep.js?v=elim1"></script>
+<script src="js/eliminate.js"></script>
 <script>
 // === Year slider + play button ===
 document.getElementById('yearSlider').addEventListener('input',function(){
@@ -1920,7 +1936,7 @@ buildMap();updateLegend();renderTable();renderRanking();renderPOI();
 </script>
 <!-- window.dashboard: read/drive the dashboard from an agent. Must load after
      the script above so it can see its top-level bindings. -->
-<script src="js/agent_api.js?v=sa1"></script>
-<script src="js/search.js?v=sa1"></script>
+<script src="js/agent_api.js?v=elim1"></script>
+<script src="js/search.js?v=elim1"></script>
 </body>
 </html>

@@ -31,3 +31,7 @@
 !/js/local_dep.js
 !/scripts/build_nzdep.py
 !/scripts/check_nzdep.py
+!/js/area_matches.js
+!/js/eliminate.js
+!/scripts/match_small_areas.py
+!/scripts/check_elimination.py

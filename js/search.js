@@ -22,6 +22,9 @@ function restore(){
   else if(!q.has('select'))map.setView(CITIES[currentCity].center,CITIES[currentCity].zoom,{animate:false});
   onLayerChange();
   setLocalMode(q.get('local')==='1');
+  const cuts=(q.get('limits')||'').split(',').map(Number);
+  if(cuts.length===3&&cuts.every(Number.isFinite))ceilings.forEach((input,i)=>input.value=cuts[i]);
+  if(q.get('eliminate')==='1'){eliminate(true,true);if(!q.has('view'))fitKept()}
   const pin=(q.get('pin')||'').split(',').map(Number);
   if(localMode&&pin.length===2&&pin.every(Number.isFinite))inspectLocal(L.latLng(...pin));
   ready=true;
@@ -43,7 +46,7 @@ async function share(shortlist){
     else prompt('Copy this link',url);
   }catch(e){if(e.name!=='AbortError')prompt('Copy this link',url)}
 }
-byId('shareView').onclick=()=>share(activeTab==='saved');
+byId('shareView').onclick=()=>share(!eliminating&&activeTab==='saved');
 byId('shareSaved').onclick=()=>share(true);
 
 // Keyboard dictation and typed input take the same local, deterministic path.
@@ -62,6 +65,8 @@ const phrases={
   cyclelanes:/\b(cycle lanes?|bike paths?)\b/,evchargers:/\bev chargers?\b/
 };
 function searchHomes(raw){
+  if(/^elimination( mode)?$/i.test(raw.trim())&&localAvailable())return eliminate(true);
+  if(eliminating)eliminate(false);
   const numbers=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
   let q=raw.toLowerCase().replace(/(\d),(?=\d{3})/g,'$1').replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/g,n=>numbers.indexOf(n)).replace(/(\d) hundred/g,'$100').replace(/montessori schools?/g,'montessori');
   if(/^(reset|clear( filters)?|start over)[.!]?$/.test(q)){

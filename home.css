@@ -93,3 +93,22 @@ header{padding:6px;gap:5px}
 #depKey a{color:#b4e5fa}
 .depDetail .leaflet-popup-content{font-size:13px;line-height:1.45}
 .depDetail h3{margin:6px 0;font-size:16px;letter-spacing:0;color:inherit}
+#eliminate{position:absolute;top:12px;left:93px;z-index:1010;border-color:#65cbb0;color:var(--mint);font-weight:600}
+#limits,#keptKey,#showLimits,.eliminating .page,.eliminating #localDep,.eliminating #showPlaygrounds,.eliminating #depKey,.eliminating .compare-tab{display:none}
+.eliminating #limits{display:block}
+.eliminating #eliminate{color:#08261e;background:var(--mint)}
+.eliminating .leaflet-tile-pane{filter:grayscale(1) brightness(.77) contrast(.82)}
+.eliminating #keptKey{position:absolute;bottom:25px;left:12px;background:#0d1920ed;color:var(--mint);border-radius:8px;font-size:13px;z-index:1000;padding:10px 12px;display:flex;align-items:center;gap:8px}
+#limits label{display:grid;grid-template-columns:104px 1fr 30px;align-items:center;gap:6px;min-height:44px;font-size:14px}
+#limits input{min-width:0;width:100%;accent-color:var(--mint)}
+#limits output{text-align:right;color:var(--mint);font-weight:bold}
+#keptList{margin-top:12px}
+@media(max-width:820px){
+#eliminate{left:12px;top:60px}
+.eliminating #eliminate{left:auto;top:12px;right:12px}
+.eliminating:not(.sheet) #showLimits{display:block}
+.eliminating #keptKey{padding:5px 8px}
+}
+.eliminating .compare-toggle,.eliminating .compare-drawer,.eliminating #settings{display:none}
+.keptName{text-align:center;pointer-events:none;white-space:nowrap}
+.keptName span{background:#0d1920e8;color:#dcfff5;border-radius:4px;padding:2px 5px;font-size:12px;font-weight:650}

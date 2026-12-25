@@ -278,7 +278,9 @@
     }));
     const q=result.searchParams, c=map.getCenter();
     q.set('view',[c.lat.toFixed(5),c.lng.toFixed(5),map.getZoom()].join(','));
-    if(localMode)q.set('local','1');
+    if(eliminating?priorLocal:localMode)q.set('local','1');
+    if(eliminating)q.set('eliminate','1');
+    if(eliminating||ceilings.some(i=>i.value!==i.defaultValue))q.set('limits',limits().join(','));
     if(localPin)q.set('pin',[localPin.lat,localPin.lng].join(','));
     q.set('tab',activeTab);
     if(byId('available').checked)q.set('available','1');

@@ -167,7 +167,7 @@ function renderRanking(){
 }
 function showDetail(s,zoom=false){
   selectSuburb(s);
-  if(zoom)map.setView(polyM[s.name].getCenter(),13);
+  if(zoom)map.setView(polyM[s.name].getBounds().getCenter(),13);
   tab('matches');
   const detail=byId('suburbInfo');
   byId('matches').prepend(detail);
@@ -186,8 +186,9 @@ function fitHomes(list){
 }
 byId('allRanks').onclick=()=>{expanded=!expanded;renderRanking()};
 byId('fitBest').onclick=()=>{fitAreas(ranking.slice(0,3));hideSheet()};
-byId('overview').onclick=()=>{if(activeTab==='homes')fitHomes(filteredRentals());else fitAreas(activeTab==='saved'&&favourites().length?S.filter(isSaved):S)};
+byId('overview').onclick=()=>{if(eliminating)return fitKept();if(activeTab==='homes')fitHomes(filteredRentals());else fitAreas(activeTab==='saved'&&favourites().length?S.filter(isSaved):S)};
 function tab(k){
+  if(eliminating)eliminate(false);
   activeTab=k;
   document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==k);
   document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('on',el.dataset.tab===k));
