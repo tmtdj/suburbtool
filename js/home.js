@@ -72,7 +72,7 @@ function computeMatches(){
     scores.set(s,metrics.length?100*sum/(combined?total:1):NaN);
   }
   eligibleAreas=new Set(allHomes().filter(eligible).map(areaOf));
-  ranking=S.filter(s=>(!eliminating||byDistrict.has(s))&&Number.isFinite(livScore(s))&&(!byId('available').checked||eligibleAreas.has(s))).sort((a,b)=>livScore(b)-livScore(a)||a.name.localeCompare(b.name));
+  ranking=S.filter(s=>Number.isFinite(livScore(s))&&(!byId('available').checked||eligibleAreas.has(s))).sort((a,b)=>livScore(b)-livScore(a)||a.name.localeCompare(b.name));
 }
 function clearFocus(){focusAreas=[];groupUrls=[]}
 function resetCityControls(){
@@ -84,7 +84,6 @@ function resetCityControls(){
 }
 const matchesByHome=new WeakMap();
 function areaOf(p){
-  if(eliminating)return allowedHome(p)?districtFor(pointArea(p)):null;
   if(matchesByHome.has(p))return matchesByHome.get(p);
   const key=name=>name.toLowerCase().replace(/[^a-z0-9]/g,'');
   const label=['citycentrechristchurchcity','centralcity'].includes(key(p.sub))?'christchurchcentral':key(p.sub);
@@ -94,7 +93,6 @@ function areaOf(p){
 }
 const approximate=p=>!['Address','Agency pin'].includes(p.acc);
 function eligible(p){
-  if(!allowedHome(p))return false;
   const type=byId('rentType').value;
   if(type && (type==='furnished')!==Boolean(p.starting))return false;
   const max=+byId('budget').value, distance=+byId('near').value;
@@ -132,8 +130,6 @@ function renderRanking(){
   byId('family').querySelector('h3').textContent=currentCity==='christchurch'?'Family outings · Christchurch':'Local places';
   for(const k of Object.keys(familyData))cb(k).parentElement.hidden=currentCity!=='christchurch';
   const rows=allHomes().filter(eligible), box=byId('rankPanel');
-  byId('whyHomes').hidden=!eliminating;
-  if(eliminating)renderAreas(rows);
   const list=ranking.length?ranking:S.filter(s=>!byId("available").checked||eligibleAreas.has(s)).sort((a,b)=>a.name.localeCompare(b.name));
   box.innerHTML='<h3>'+(ranking.length?'Best matches · out of 100':!list.length?'No matching rentals':metrics.length?'Increase a weight to rank':'Select priorities below')+'</h3>';
   list.slice(0,expanded?list.length:3).forEach(s=>box.append(suburbRow(s,ranking.indexOf(s),rows)));
@@ -141,16 +137,16 @@ function renderRanking(){
   byId('fitBest').hidden=!ranking.length;
   const saved=byId('savedList');
   saved.innerHTML='<h3>Shortlisted suburbs</h3>';
-  const chosen=S.filter(s=>isSaved(s)&&(!eliminating||byDistrict.has(s))).sort((a,b)=>livScore(b)-livScore(a));
+  const chosen=S.filter(isSaved).sort((a,b)=>livScore(b)-livScore(a));
   if(!chosen.length)saved.insertAdjacentHTML('beforeend','<p>Tap ☆ beside a suburb to track its rentals here.</p>');
-  chosen.forEach(s=>saved.append(eliminating?areaRow(s,rows):suburbRow(s,ranking.indexOf(s),rows)));
+  chosen.forEach(s=>saved.append(suburbRow(s,ranking.indexOf(s),rows)));
   const selected=rows.filter(p=>chosen.includes(areaOf(p)));
   if(chosen.length){
     const btn=document.createElement('button');
     btn.textContent='Map '+selected.length+' matching rentals';
     btn.onclick=()=>{clearFocus();byId('onlySaved').checked=true;byId('cbRent').checked=true;onLayerChange();tab('homes');fitHomes(selected)};
     saved.append(btn);
-
+    saved.insertAdjacentHTML('beforeend','<p>Counts use your rental filters and the latest agency snapshot. A zero means no match in these sources.</p>');
   }
   if(chosen.length&&currentCity==='christchurch'){
     const extra=document.createElement('details');
@@ -162,25 +158,16 @@ function renderRanking(){
     saved.append(extra);
   }
   saved.insertAdjacentHTML('beforeend','<h3>Favourite rentals</h3>');
-  const visibleSaved=savedHomes();
-  if(!visibleSaved.length)saved.insertAdjacentHTML('beforeend','<p>Tap ☆ on a rental to keep it here.</p>');
-  visibleSaved.forEach(p=>saved.append(homeRow(p)));
-  if(eliminating&&(chosen.length<favourites().length||visibleSaved.length<loved().length))saved.insertAdjacentHTML('beforeend','<small>Saved items outside your area filters are hidden.</small>');
-  one('[data-tab="saved"]').textContent='★ Saved '+(chosen.length+visibleSaved.length||'');
+  if(!loved().length)saved.insertAdjacentHTML('beforeend','<p>Tap ☆ on a rental to keep it here.</p>');
+  loved().forEach(p=>saved.append(homeRow(allHomes().find(x=>x.url===p.url)||p)));
+  one('[data-tab="saved"]').textContent='★ Saved '+(chosen.length+loved().length||'');
   if(sel){updating=true;selectSuburb(sel);updating=false}
   updateRentStatus();
   saveView();
 }
-function savedHomes(){
-  return loved().map(p=>allHomes().find(x=>x.url===p.url)||p).filter(allowedHome);
-}
 function showDetail(s,zoom=false){
-  if(eliminating){
-    if(!byDistrict.has(s))return notifyUser('Outside your area filters');
-    tab('matches');fitKept(byDistrict.get(s));return;
-  }
   selectSuburb(s);
-  if(zoom)map.setView(polyM[s.name].getBounds().getCenter(),13);
+  if(zoom)map.setView(polyM[s.name].getCenter(),13);
   tab('matches');
   const detail=byId('suburbInfo');
   byId('matches').prepend(detail);
@@ -194,35 +181,28 @@ function fitAreas(list){
   if(list.length)map.fitBounds(list.map(s=>polyM[s.name].getBounds()),{padding:[25,25],maxZoom:14,animate:false});
 }
 function fitHomes(list){
-  if(list.length)map.fitBounds(list.map(p=>[p.lat,p.lon]),{padding:[38,32],maxZoom:16,animate:false});
-  else if(eliminating)fitKept();else fitAreas(S.filter(isSaved));
+  if(list.length)map.fitBounds(list.map(p=>[p.lat,p.lon]),{padding:[38,38],maxZoom:16,animate:false});
+  else fitAreas(S.filter(isSaved));
 }
 byId('allRanks').onclick=()=>{expanded=!expanded;renderRanking()};
 byId('fitBest').onclick=()=>{fitAreas(ranking.slice(0,3));hideSheet()};
-byId('overview').onclick=()=>{if(eliminating&&['matches','places'].includes(activeTab))return fitKept();if(eliminating&&activeTab==='saved')return fitHomes(savedHomes());if(activeTab==='homes')fitHomes(filteredRentals());else fitAreas(activeTab==='saved'&&favourites().length?S.filter(isSaved):S)};
+byId('overview').onclick=()=>{if(activeTab==='homes')fitHomes(filteredRentals());else fitAreas(activeTab==='saved'&&favourites().length?S.filter(isSaved):S)};
 function tab(k){
-  map.closePopup();
   activeTab=k;
   document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==k);
   document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('on',el.dataset.tab===k));
   document.body.classList.add('sheet');
   one('.sidebar').scrollTop=0;
   if(k==='homes')updateRentStatus();
-  if(k==='places'&&eliminating&&!Object.keys(placesData).some(n=>cb(n).checked)){
-    cb('playgrounds').checked=true;renderFamily();
-  }
-  if(eliminating)syncPins();
   map.invalidateSize({pan:false});saveView();
 }
 function hideSheet(){document.body.classList.remove('sheet');map.invalidateSize({pan:false});saveView()}
 byId('mobileMap').onclick=hideSheet;
 document.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>{
   if(el.dataset.tab==='homes'&&activeTab!=='homes'){
-    clearFocus();
     byId('cbRent').checked=true;onLayerChange();
   }
   tab(el.dataset.tab);
-  if(eliminating)byId('overview').click();
 });
 function homeMarkup(p){
   return '<b>'+(p.starting&&p.rent?'From ':'')+(p.rent?'$'+esc(p.rent)+'/wk':'Rent unknown')+' · '+(p.bed??'?')+' bed · '+(p.bath??'?')+' bath</b><small>'+esc(p.ad||p.t)+(p.starting?' · Furnished':'')+(approximate(p)?' · approx.':'')+'</small>';
@@ -241,7 +221,7 @@ function wireHome(button,p){
   button.setAttribute('aria-label',(exists?'Remove ':'Save ')+p.ad);
   button.onclick=()=>{
     homes[currentCity]=exists?loved().filter(x=>x.url!==p.url):[...loved(),p];
-    putSaved('homes',homes);wireHome(button,p);renderRanking();if(eliminating&&activeTab==='saved')syncPins();
+    putSaved('homes',homes);wireHome(button,p);renderRanking();
   };
 }
 function popupHome(p){
@@ -255,7 +235,7 @@ function popupHome(p){
 function listHomes(list,title){
   const box=byId('rentalList');
   box.innerHTML='<h3>'+esc(title)+' · '+list.length+'</h3>';
-  if(!list.length)box.insertAdjacentHTML('beforeend','<p>No matching listings in this snapshot.</p>');
+  if(!list.length)box.insertAdjacentHTML('beforeend','<p>No matches in the agency snapshot.</p>');
   [...list].sort((a,b)=>a.rent-b.rent).forEach(p=>box.append(homeRow(p)));
 }
 function openHomes(names,group=[]){
@@ -263,26 +243,22 @@ function openHomes(names,group=[]){
   byId('cbRent').checked=true;byId('onlySaved').checked=false;
   onLayerChange();tab('homes');
   const list=filteredRentals();
-  if(list.length)fitHomes(list);else if(eliminating)fitKept(byDistrict.get(S.find(s=>names.includes(s.name))));else fitAreas(S.filter(s=>names.includes(s.name)));
+  if(list.length)fitHomes(list);else fitAreas(S.filter(s=>names.includes(s.name)));
 }
 function updateRentStatus(){
   const rows=filteredRentals(), all=allHomes(), stamp=RENTALS_FETCHED[currentCity];
   const sources=typeof RENTAL_SOURCES==='undefined'?{}:RENTAL_SOURCES[currentCity]||{};
   const counts=Object.entries(sources);
-  if(eliminating&&!byId('btnRent').disabled)rentStatus(stamp?'Agency listings · '+stamp.slice(0,10)+' · Partial coverage':'No snapshot');
-  else if(!byId('btnRent').disabled){
+  if(!byId('btnRent').disabled){
     rentStatus(stamp?rows.length+' of '+all.length+' · '+rows.filter(approximate).length+' approximate · '+stamp.replace('T',' ')+
       ' · Partial market'+(counts.some(([,n])=>!n)?' · Some sources returned nothing':'')+(byId('near').value?' · Straight-line distance, approximate locations excluded.':''):'No connected feeds here.');
   }
   one('#sources small').textContent=(counts.length?'Before removing duplicates and out-of-area listings: '+counts.map(([name,n])=>name+' '+n).join(', '):[...new Set(all.map(p=>p.agency))].join(', '))+
-    '. Filtered Christchurch counts use the mapped location. Missing values are excluded from active filters. Check availability with each agency.';
+    '. Counts use agency suburb names first, then map boundaries. Missing values are excluded from active filters. Check availability with each agency.';
   const catalogue=all.filter(p=>p.starting).length;
   byId('rentType').closest('label').hidden=!catalogue;
   byId('rentType').options[2].text='Furnished catalogue ('+catalogue+')';
   if(catalogue)one('#sources small').textContent+=' Chch Rentals offers furnished accommodation at starting prices. Confirm the term, weekly price and availability. Other agencies may also have furnished homes.';
-  const extras=+byId('baths').value>0||byId('rentType').value||byId('onlySaved').checked||byId('near').value;
-  one('#moreFilters summary').textContent=extras?'More filters · active':'More filters';
-  byId('clearRent').hidden=!(extras||minBeds()||byId('budget').value);
   listHomes(rows,focusAreas.join(', ')||(groupUrls.length?'Map group':byId('onlySaved').checked?'Shortlisted areas':'Matching rentals'));
   if(focusAreas.length||groupUrls.length){
     const back=document.createElement('button');back.textContent='Show all matching suburbs';
@@ -318,8 +294,6 @@ function rentalGroups(list){
   return anchors.map(a=>a.rows);
 }
 function drawRentals(list=filteredRentals()){
-  if(eliminating&&activeTab==='saved')list=savedHomes();
-  if(eliminating&&!['homes','saved'].includes(activeTab))return;
   for(const group of rentalGroups(list)){
     const p=group[0], multi=group.length>1;
     const icon=L.divIcon({className:multi?'rent-pin group':'rent-pin',html:multi?group.length+' homes':(p.rent?'$'+p.rent+(p.starting?'+':''):'?'),iconSize:[multi?68:50,25]});
@@ -337,7 +311,7 @@ function renderFamily(){
   familyG.clearLayers();
   for(const [k,data] of Object.entries(familyData)){
     if(!cb(k).checked)continue;
-    for(const group of clusters((data[currentCity]||[]).filter(p=>!eliminating||insideArea(p)),map.getZoom()<13?94:map.getZoom()<15?53:20)){
+    for(const group of clusters(data[currentCity]||[],map.getZoom()<13?94:map.getZoom()<15?53:20)){
       const p=group[0],multi=group.length>1;
       const icon=L.divIcon({className:'familyPin '+k,html:({playgrounds:'☀',libraries:'▤',towers:'♜',activities:'◆'})[k]+(multi?group.length:''),iconSize:[30,28]});
       const pin=L.marker([p.lat,p.lon],{icon,title:familyNames[k]}).addTo(familyG);
@@ -348,24 +322,13 @@ function renderFamily(){
 }
 function labelZoom(){byId('map').classList.toggle('quiet',map.getZoom()<13)}
 labelZoom();
-map.on('zoomend',()=>{labelZoom();renderFamily();rentG.clearLayers();if(eliminating||byId('cbRent').checked)drawRentals()});
-const clearRent=document.createElement('button');
-clearRent.id='clearRent';clearRent.textContent='Clear filters';
-one('.rent-bar').insertBefore(clearRent,byId('rentStatus'));
-clearRent.onclick=()=>{
-  for(const id of rentalControls){
-    const input=byId(id);
-    if(input.options)input.selectedIndex=0;else{input.value='';input.checked=false}
-  }
-  clearFocus();byId('moreFilters').open=false;onLayerChange();fitHomes(filteredRentals());
-};
+map.on('zoomend',()=>{labelZoom();renderFamily();rentG.clearLayers();if(byId('cbRent').checked)drawRentals()});
 const rentalControls=['rentType','minBeds','budget','baths','onlySaved','near','nearWhat'];
 for(const id of rentalControls)byId(id).onchange=()=>{
   if(id==='onlySaved')clearFocus();
   byId('cbRent').checked=true;
   if(byId('near').value)cb(byId('nearWhat').value).checked=true;
   onLayerChange();
-  if(eliminating&&activeTab==='homes')fitHomes(filteredRentals());
 };
 let notice;
 function notifyUser(text){

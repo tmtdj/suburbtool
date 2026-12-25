@@ -1,6 +1,5 @@
 function restore(){
   const q=new URLSearchParams(location.search||getSaved('view',''));
-  if(!location.search&&(!q.has('city')||q.get('city')==='christchurch'))q.set('year','2023');
   dashboard.applyUrlState(q.toString());
   byId('available').checked=q.get('available')==='1';
   focusAreas=(q.get('focus')||'').split('|').filter(n=>S.some(s=>s.name===n));
@@ -16,26 +15,15 @@ function restore(){
     if(id==='onlySaved')byId(id).checked=q.get(id)==='1';
     else if(id==='budget'||[...byId(id).options].some(o=>o.value===q.get(id)))byId(id).value=q.get(id);
   }
-  const cuts=(q.get('limits')||'').split(',').map(Number);
-  if(cuts.length===3&&cuts.every(Number.isFinite))ceilings.forEach((input,i)=>input.value=cuts[i]);
-  for(const name of (q.get('hide')||'').split('|'))if(S.some(s=>s.name===name))hiddenDistricts.add(name);
-  screenAreas();
-  const legacy=eliminating&&!location.search&&!q.has('filtered');
-  if(legacy){clearFocus();byId('onlySaved').checked=false;for(const k of Object.keys(placesData))cb(k).checked=false}
-  if(eliminating){
-    byId('cbRent').checked=true;
-    if(legacy)clearFocus();
-  }
-  const requested=q.get('tab');
-  tab(legacy?'homes':['homes','places','saved','matches'].includes(requested)?requested:eliminating?'homes':'matches');
-  if(!legacy&&q.get('sheet')==='0')hideSheet();
-  onLayerChange();
+  tab(['homes','places','saved'].includes(q.get('tab'))?q.get('tab'):'matches');
+  if(q.get('sheet')==='0')hideSheet();
   const [lat,lon,z]=(q.get('view')||'').split(',').map(Number);
-  if(!legacy&&Math.abs(lat)<=85&&Math.abs(lon)<=180&&z>=3&&z<=18)map.setView([lat,lon],z,{animate:false});
-  else if(eliminating)byId('overview').click();
+  if(Math.abs(lat)<=85&&Math.abs(lon)<=180&&z>=3&&z<=18)map.setView([lat,lon],z,{animate:false});
   else if(!q.has('select'))map.setView(CITIES[currentCity].center,CITIES[currentCity].zoom,{animate:false});
+  onLayerChange();
+  setLocalMode(q.get('local')==='1');
   const pin=(q.get('pin')||'').split(',').map(Number);
-  if(localMode&&activeTab==='matches'&&pin.length===2&&pin.every(Number.isFinite))inspectLocal(L.latLng(...pin));
+  if(localMode&&pin.length===2&&pin.every(Number.isFinite))inspectLocal(L.latLng(...pin));
   ready=true;
   if(location.search&&servedLocally)history.replaceState(null,'',location.pathname);
   saveView();
@@ -46,9 +34,8 @@ window.addEventListener('pagehide',saveView);
 window.addEventListener('resize',()=>map.invalidateSize());
 async function share(shortlist){
   const u=new URL(dashboard.getShareUrl());
-  const names=favourites().filter(n=>!eliminating||byDistrict.has(S.find(s=>s.name===n)));
-  if(shortlist){u.searchParams.set('areas',names.join('|'));u.searchParams.set('tab','saved');u.searchParams.set('picks',savedHomes().map(p=>p.id).join('|'))}
-  const text=shortlist?[...names,...savedHomes().map(p=>p.ad+' '+p.url)].join('\n'):'';
+  if(shortlist){u.searchParams.set('areas',favourites().join('|'));u.searchParams.set('tab','saved');u.searchParams.set('picks',loved().map(p=>p.id).join('|'))}
+  const text=shortlist?[...favourites(),...loved().map(p=>p.ad+' '+p.url)].join('\n'):'';
   const url=u.href;
   try{
     if(navigator.share&&servedLocally)await navigator.share({title:'Suburb shortlist',text,url});
@@ -75,19 +62,16 @@ const phrases={
   cyclelanes:/\b(cycle lanes?|bike paths?)\b/,evchargers:/\bev chargers?\b/
 };
 function searchHomes(raw){
-  if(/^elimination( mode)?$/i.test(raw.trim())&&localAvailable())return tab('matches');
-
   const numbers=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
   let q=raw.toLowerCase().replace(/(\d),(?=\d{3})/g,'$1').replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/g,n=>numbers.indexOf(n)).replace(/(\d) hundred/g,'$100').replace(/montessori schools?/g,'montessori');
   if(/^(reset|clear( filters)?|start over)[.!]?$/.test(q)){
     byId("available").checked=false;clearFocus();rentalControls.forEach(id=>{const el=byId(id);if(el.options)el.selectedIndex=0;else{el.value='';el.checked=false}});
     for(const id of Object.values(weightIds))byId(id).value=byId(id).defaultValue;
-    sel=null;byId('suburbInfo').hidden=true;dashboard.setLayers(['price','deprivation','rentals']);tab(eliminating?'homes':'matches');byId('overview').click();notifyUser('Reset filters. Shortlist kept.');return;
+    sel=null;byId('suburbInfo').hidden=true;dashboard.setLayers(['price','deprivation','rentals']);tab('matches');fitAreas(S);notifyUser('Reset filters. Shortlist kept.');return;
   }
   const beds=q.match(/(\d+)\s*[-+ ]*bed/), baths=q.match(/(\d+)\s*[-+ ]*bath/);
   const max=q.match(/(?:under|below|up to|max(?:imum)?(?: of)?|budget(?: of)?|less than|no more than)\s*\$?\s*(\d{2,5})/)||q.match(/\$(\d{3,4})\s*(?:per week|a week|weekly|\/wk|or less)/);
   const names=S.filter(s=>q.includes(s.name.toLowerCase())).filter(s=>!S.some(t=>t!==s&&t.name.includes(s.name)&&q.includes(t.name.toLowerCase())));
-  if(eliminating&&names.some(s=>!byDistrict.has(s)))return notifyUser('Outside your area filters');
   const saved=/short ?list|favou?rites|saved/.test(q);
   const wantRental=beds||baths||max||/\bfurnished\b/.test(q)||/rent(al)?s?|homes?|houses?|properties/.test(q);
   const keys=Object.keys(phrases).filter(k=>phrases[k].test(q));
@@ -135,7 +119,7 @@ function searchHomes(raw){
     if(wantRental||near)openHomes(names.map(s=>s.name));
     else if(saved)tab('saved');
     else showDetail(names[0]);
-    if(eliminating&&!wantRental&&!near)fitKept(byDistrict.get(names[0]));else if(!eliminating)fitAreas(names);
+    fitAreas(names);
   }else if(wantRental||near){tab('homes');fitHomes(filteredRentals());report.push(filteredRentals().length+' rentals')}
   else if(saved)tab('saved');
   else if(priorities.length){tab('matches');fitAreas(ranking.slice(0,3))}
