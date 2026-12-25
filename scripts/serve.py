@@ -59,7 +59,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def send_head(self):
         # The LAN launcher serves only the application, never scripts, credentials or caches.
         path = self.path.split("?")[0]
-        if path not in {"/", "/index.html", "/home.css", "/js/poi_ev.js", "/js/poi_cycle.js",
+        if path not in {"/", "/index.html", "/home.css", "/js/basemap.js", "/js/poi_ev.js", "/js/poi_cycle.js",
                         "/js/rentals.js", "/js/poi_doctors.js", "/js/social_housing.js",
                         "/js/poi_family.js", "/js/home.js", "/js/agent_api.js", "/js/search.js"}:
             self.send_error(404)

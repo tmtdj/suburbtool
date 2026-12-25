@@ -41,6 +41,15 @@ jobs:
           cp index.html home.css llms.txt public/
           python scripts/agent_search.py --export public/api
           cp js/*.js public/js/
+      - name: Configure browser basemap
+        env:
+          CARTO_BASEMAP_KEY: ${{ secrets.CARTO_BASEMAP_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          key = os.environ["CARTO_BASEMAP_KEY"]
+          pathlib.Path("public/js/basemap.js").write_text("window.cartoBasemapKey=" + json.dumps(key) + ";")
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/basemap.js"></script>
 <script src="js/poi_ev.js"></script>
 <script src="js/poi_cycle.js"></script>
 <script src="js/rentals.js"></script>
@@ -936,7 +937,11 @@ function getActive(){return[...document.querySelectorAll('.layer-toggle input:ch
 
 const map=L.map('map',{center:[-43.545,172.600],zoom:11,zoomControl:false});
 L.control.zoom({position:'bottomright'}).addTo(map);
-L.tileLayer('https://basemaps.cartocdn.com/rastertiles/dark_nolabels/{z}/{x}/{y}{r}.png',{attribution:'&copy; OpenStreetMap contributors &amp; CARTO',maxZoom:18}).addTo(map);
+const cartoKey=window.cartoBasemapKey;
+L.tileLayer(cartoKey
+  ? 'https://basemaps.cartocdn.com/rastertiles/dark_nolabels/{z}/{x}/{y}{r}.png?key='+encodeURIComponent(cartoKey)
+  : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'+(cartoKey?' &amp; <a href="https://carto.com/attributions">CARTO</a>':''),maxZoom:18}).addTo(map);
 
 let sel=null,cmpList=[],polyG=L.layerGroup().addTo(map),lblG=L.layerGroup().addTo(map),hatchG=L.layerGroup().addTo(map),polyM={},sortCol='livScore',sortAsc=false,cmpChart=null;
 
